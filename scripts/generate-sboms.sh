@@ -8,7 +8,7 @@ cargo metadata --locked --format-version=1 > "$output/cargo-metadata.json"
 "${SYFT_BIN:-syft}" scan dir:. \
   --source-name '@currentspace/http3' --source-version "$(node -p 'require("./package.json").version')" \
   --exclude './artifacts/**' --exclude './target/**' --exclude './node_modules/**' \
-  --exclude './vendor/quiche/Cargo.lock' --exclude './.git/**' \
+  --exclude './vendor/*/Cargo.lock' --exclude './.git/**' \
   --exclude './dist/**' --exclude './dist-test/**' --exclude './coverage/**' \
   --exclude './fuzz/corpus/**' --exclude './fuzz/artifacts/**' \
   -o "cyclonedx-json=$output/source.cdx.json"

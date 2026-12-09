@@ -2,7 +2,7 @@
 # Build boring-sys's ABI-matched BoringSSL for single-threaded wasm32-wasip1.
 # boring 5 uses upstream OPENSSL_NO_SOCK and getentropy support: no source
 # patch, socket stubs, or RNG shim is needed. WASI random_get supplies entropy.
-# Requires WASI_SDK_PATH (validated with SDK 33), cmake, ninja, cargo, and node.
+# Requires WASI_SDK_PATH (validated with SDK 34), cmake, ninja, cargo, and node.
 # Output: cache/<boring-sys-version>/<recipe-key>/lib/{libcrypto.a,libssl.a}.
 # Only the output directory is printed on stdout; diagnostics go to stderr.
 set -euo pipefail
@@ -12,7 +12,7 @@ die() { log "build-bssl-wasi: error: $*"; exit 1; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-[[ -n "${WASI_SDK_PATH:-}" ]] || die "WASI_SDK_PATH must point at a wasi-sdk 33 installation"
+[[ -n "${WASI_SDK_PATH:-}" ]] || die "WASI_SDK_PATH must point at a wasi-sdk 34 installation"
 TOOLCHAIN_FILE="$WASI_SDK_PATH/share/cmake/wasi-sdk-p1.cmake"
 [[ -f "$TOOLCHAIN_FILE" ]] || die "wasi-sdk-p1.cmake not found in WASI_SDK_PATH"
 for tool in cmake ninja cargo node; do

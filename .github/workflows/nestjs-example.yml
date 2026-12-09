@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['24.22.1', '26.13.0']
+        node: ['24.24.0', '26.15.0']
     defaults:
       run:
         working-directory: examples/nestjs
@@ -37,6 +37,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       # npm includes the published native sidecar, unlike root source builds.
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm ci --include=optional --ignore-scripts --no-audit --no-fund
       - run: npm run certs
       - run: npm test

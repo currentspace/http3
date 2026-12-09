@@ -38,7 +38,7 @@ WASM, and the CLI; it does not bundle native binaries, docs, or examples.
 | Windows | None | WASM |
 | Other Node platforms | None in the release matrix | WASM; platform qualification varies |
 
-All six native targets use matching 1.0.0 sidecars. There is no install-time
+All six native targets use the same version as the root package. There is no install-time
 compiler fallback. See
 [`docs/SUPPORT_MATRIX.md`](https://github.com/currentspace/http3/blob/HEAD/docs/SUPPORT_MATRIX.md).
 
@@ -58,6 +58,30 @@ const server = createSecureServer({
 server.listen({ port: 443 }); // Dual-stack ::, all interfaces.
 ```
 
+## Quick client example
+
+This ES module sends a GET to the server above, reads the response, and closes
+the session even if the request fails. For local development, supply the CA that
+issued the server certificate.
+
+```js
+import { readFileSync } from 'node:fs';
+import { text } from 'node:stream/consumers';
+import { connectAsync } from '@currentspace/http3';
+
+const session = await connectAsync('localhost:443', {
+  ca: readFileSync('.certs/ca.pem'),
+});
+try {
+  const response = await session.requestAsync({
+    ':method': 'GET', ':scheme': 'https', ':authority': 'localhost', ':path': '/',
+  }, { endStream: true });
+  console.log(await text(response));
+} finally {
+  await session.close();
+}
+```
+
 ## Local development
 
 In 0.9.7+, `npx @currentspace/http3 dev-cert --out .certs --trust` creates a constrained
@@ -73,20 +97,6 @@ negotiates H3 through Alt-Svc. Listeners default to dual-stack `::` (all
 interfaces), so localhost works over IPv4 and IPv6. See the
 [local development guide](https://github.com/currentspace/http3/blob/HEAD/docs/LOCAL_DEVELOPMENT.md) for trust removal, server
 configuration, browser launch commands, and loopback-only binding.
-
-## Quick client example
-
-```ts
-import { connectAsync } from '@currentspace/http3';
-
-const session = await connectAsync('example.com:443');
-const stream = session.request({
-  ':method': 'GET',
-  ':path': '/',
-  ':authority': 'example.com',
-  ':scheme': 'https',
-}, { endStream: true });
-```
 
 ## Streaming and cancellation
 
@@ -177,12 +187,10 @@ workloads, not performance guarantees on other hosts. Use native packages for
 throughput-sensitive deployments; WASM keeps development and smaller workloads
 usable without an addon.
 
-The server side (`Http3SecureServer.listen()` / `QuicServer.listen()`) also
-supports `runtimeMode: 'wasm'`, Node-only. The client build has additionally
-been verified running inside real Cloudflare workerd — see
-[`examples/workerd-client`](https://github.com/currentspace/http3/blob/HEAD/examples/workerd-client/README.md); the only
-remaining blocker to a real workerd deployment is that Workers has no outbound
-UDP client socket API yet ([cloudflare/workerd#4463](https://github.com/cloudflare/workerd/issues/4463)).
+Node supports WASM clients and servers. The Workers fixture instantiates the
+same core and generates QUIC packets with an in-memory transport. Workers UDP
+ingress can receive flows, while the client still requires a way to open an
+outbound datagram socket to its chosen peer. [Workers fixture](https://github.com/currentspace/http3/tree/HEAD/examples/workerd-client) · [Cloudflare UDP ingress](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress)
 
 See [`docs/WASM_RUNTIME.md`](https://github.com/currentspace/http3/blob/HEAD/docs/WASM_RUNTIME.md) for the full usage guide
 and current Node/workerd support matrix, and

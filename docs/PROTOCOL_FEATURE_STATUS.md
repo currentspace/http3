@@ -35,7 +35,7 @@ whether a missing test is a coverage gap or a deliberate non-goal.
 | Active connection migration | Deferred | `disableActiveMigration` is configurable, but the default is `true`, and CI does not validate path migration, preferred addresses, or mobile network handoff behavior. |
 | QUIC version negotiation | Deferred | The current lanes exercise the configured quiche default version. Deliberate version-negotiation probes and downgrade/interoperability cases are not covered. |
 | Connection migration across load-balanced origins | Deferred | QUIC-LB CID routing and shared session ticket keys are supported building blocks, but an established connection moving between backend origins is not validated. |
-| WebTransport API parity | Deferred | Listed as a v1 non-goal in the support matrix. |
+| WebTransport API parity | Deferred | The November 2026 [WebTransport over HTTP/3 draft](https://datatracker.ietf.org/doc/draft-ietf-webtrans-http3/17/) requires extended CONNECT, settings negotiation and HTTP datagrams. The v1 API exposes raw QUIC and HTTP/3 separately. |
 | HTTP/1 default serving path | Deferred | Disabled unless explicitly enabled; not part of the primary support target. |
 
 ## Adding Support

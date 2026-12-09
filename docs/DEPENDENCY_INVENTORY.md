@@ -1,6 +1,6 @@
 # Dependency target inventory
 
-Registry snapshot: 2026-10-28T16:27:22.735671+00:00. Targets are candidates until validated.
+October 2026 registry snapshot: 2026-10-28T16:27:22.735671+00:00. Targets are candidates until validated.
 
 Sources: [npm registry](https://registry.npmjs.org/) and [Cargo sparse index](https://index.crates.io/config.json).
 
@@ -56,7 +56,20 @@ First-party `@currentspace/http3-*` prebuilds stay synchronized with the root
 release; they are not upgraded independently. Transitive dependencies are
 refreshed through lockfile resolution and audited separately.
 
-## Compatibility decisions
+## December 2026 Rust update
+
+Rust 1.100.1 and WASI SDK 34 build the production module and run the
+standalone Initial-packet spike. Cargo resolves the workspace for the existing
+1.96 minimum. The release uses quiche 0.30.1, boring and boring-sys 5.6.1,
+tikv-jemallocator and tikv-jemalloc-ctl 0.8.0, and serde_json 1.0.157.
+The allocator removed its paste dependency. qlog carries Cloudflare's formatter
+backport until its next compatible release. [quiche patches](../vendor/quiche/PATCHES.md) · [qlog backport](../vendor/qlog/PATCHES.md)
+
+The Cargo audit database at commit `94bf588e60c2b4779286058de56a44d65725d6ec`
+reported zero vulnerabilities, unmaintained packages or yanked resolutions.
+Cargo-deny passed advisory, ban, license and source checks.
+
+## October 2026 compatibility decisions
 
 - Preserve the Node 24 runtime contract; use the latest Node 24 types (24.19.2)
   rather than allowing newer Node APIs through Node 26 types.

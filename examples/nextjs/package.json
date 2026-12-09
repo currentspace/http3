@@ -10,12 +10,12 @@
     "smoke": "node scripts/smoke.cjs"
   },
   "dependencies": {
-    "@currentspace/http3": "0.9.5",
-    "next": "16.4.3",
+    "@currentspace/http3": "1.0.0",
+    "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "playwright": "1.65.0-alpha-2026-10-29"
+    "playwright": "1.65.2"
   }
 }

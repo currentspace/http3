@@ -5,7 +5,7 @@
 # The source tree is baked into the image (no bind mounts) so the host's
 # macOS-built node_modules / target / *.node artifacts don't poison the
 # Linux build. .dockerignore keeps the layer small.
-ARG NODE_IMAGE=node:24.22.1-trixie-slim@sha256:89c5244bc22a9bc3287d89ebc7e49b9cb5bb84cd40e6175ac3421d5a9f68b95a
+ARG NODE_IMAGE=node:24.24.0-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7
 FROM ${NODE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -27,7 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Cargo.toml requires rust >= 1.96.
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-      | sh -s -- -y --profile minimal --default-toolchain 1.99.1 \
+      | sh -s -- -y --profile minimal --default-toolchain 1.100.1 \
     && ln -s /root/.cargo/bin/cargo /usr/local/bin/cargo \
     && ln -s /root/.cargo/bin/rustc /usr/local/bin/rustc \
     && ln -s /root/.cargo/bin/rustup /usr/local/bin/rustup
@@ -36,7 +36,7 @@ RUN rustup component add clippy
 
 # Pinned package manager. Node 26 container images do not ship corepack.
 ENV CARGO_BUILD_JOBS=8
-RUN npm install -g pnpm@12.16.1
+RUN npm install -g pnpm@12.28.0
 
 WORKDIR /workspace
 

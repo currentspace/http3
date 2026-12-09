@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24.22.1'
+          node-version: '24.24.0'
       - name: Validate exact registry version
         id: version
         env:
@@ -90,9 +90,9 @@ jobs:
             native: false
         node:
           - major: '24'
-            version: '24.22.1'
+            version: '24.24.0'
           - major: '26'
-            version: '26.12.1'
+            version: '26.15.0'
         profile: [normal, omit-optional]
     env:
       HTTP3_REGISTRY_VERSION: ${{ needs.validate-version.outputs.version }}

@@ -5,16 +5,15 @@ The shared listener serves HTTP/3 over UDP and HTTP/2 or HTTP/1.1 over TCP at
 `https://localhost:3443`. It does not start a second backend listener or proxy
 process. Nest allocates its usual internal server object, but never binds it.
 
-This example requires **`@currentspace/http3` 0.9.7 or later**. Version 0.9.5 does
-not contain `createExpressHandler` or the split Cookie fix. Nest and Next
-themselves are unmodified.
+This example installs **`@currentspace/http3@1.0.0`** and uses its Express
+handler and support for split Cookie headers.
 
 ## Run with the released package
 
 Copy this example directory to a project outside the library's pnpm workspace:
 
 ```sh
-npm install --ignore-scripts --no-audit --no-fund
+npm ci --include=optional --ignore-scripts --no-audit --no-fund
 npm run certs
 npm run dev
 ```
@@ -111,7 +110,7 @@ The browser test pins the generated certificate for its own Chromium process.
 Its unused `localhost:1` QUIC flag enables Chromium's local certificate exception;
 the application port is learned through Alt-Svc, not forced to QUIC. These tests
 do not establish public certificate trust or qualify other browsers. The pinned
-Chromium 157 test build also avoids the older Chromium RSC issue documented in
+Chromium 159 test build also avoids the older Chromium RSC issue documented in
 the [standalone Next example](../nextjs/README.md).
 
 Local qualification on macOS arm64, 2026-10-29: Node 24.22.1 and 26.13.0 passed

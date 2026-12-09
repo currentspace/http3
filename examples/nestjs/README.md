@@ -4,16 +4,16 @@ Run a NestJS application through `FastifyAdapter` and the experimental
 `@currentspace/http3/node` server factory. HTTP/3 uses UDP; HTTP/2 and HTTP/1.1
 use TLS/TCP on the same port. No reverse proxy or NestJS patch is required.
 
-This example uses NestJS 12.3.2, Fastify 5.12.7, and the published
-`@currentspace/http3@0.9.5`. It requires Node 24+ and a supported native platform:
-macOS arm64 or Linux glibc x64/arm64.
+This example uses NestJS 12.6.3, Fastify 5.12.8, and the published
+`@currentspace/http3@1.0.0`. It requires Node 24+ and a supported native platform:
+macOS or Linux on x64 or arm64, with glibc or musl on Linux.
 
 ## Run
 
 From this directory:
 
 ```sh
-npm install --ignore-scripts --no-audit --no-fund
+npm ci --include=optional --ignore-scripts --no-audit --no-fund
 npm run certs
 npm run build
 npm start
@@ -87,7 +87,7 @@ Nest plugins. CI runs the example against the published package on Node 24/26.
 - This integration uses `@nestjs/platform-fastify`. Existing Express middleware
   and Express-specific Nest packages require migration or separate testing.
   Nest's `ExpressAdapter` and `NodeAdapter` are not covered by this example.
-- Nest 12.3.2's `app.getUrl()` tests `instanceof tls.Server` and reports an
+- Nest 12.6.3's `app.getUrl()` tests `instanceof tls.Server` and reports an
   `http://` URL for this facade. Use the explicit HTTPS origin as in `main.ts`.
   This affects the reported URL, not encryption or request protocol metadata.
 - HTTP/3 WebSockets, WebTransport, multipart uploads, GraphQL, and arbitrary
@@ -108,7 +108,7 @@ explicit bind address. The certificate SANs include IPv4 and IPv6 loopback;
 browser tests do not force localhost to IPv4. For strictly local IPv4 use, bind
 127.0.0.1 and use that IP consistently in URLs.
 
-The unreleased `http3 dev-cert` CLI provides a constrained CA and explicit trust
+The `http3 dev-cert` CLI provides a constrained CA and explicit trust
 installation/removal. See [local development](../../docs/LOCAL_DEVELOPMENT.md).
 Set `TLS_KEY_FILE`, `TLS_CERT_FILE`, and (for internal clients) `TLS_CA_FILE`;
 set `NODE_EXTRA_CA_CERTS` before starting Node's ordinary HTTPS clients. The

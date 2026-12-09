@@ -26,8 +26,8 @@ install_cargo_tool() {
 }
 
 step "pinned stable Rust"
-rustup toolchain install 1.99.1 --profile minimal --component clippy --component rustfmt
-rustup component add llvm-tools-preview --toolchain 1.99.1
+rustup toolchain install 1.100.1 --profile minimal --component clippy --component rustfmt
+rustup component add llvm-tools-preview --toolchain 1.100.1
 rustc --version
 cargo --version
 

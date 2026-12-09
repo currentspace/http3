@@ -1,18 +1,6 @@
-# workerd client example / C7 smoke harness
+# HTTP/3 client in workerd
 
-Dependency refresh (2026-10-28): Wrangler 4.154.0 and workerd 1.20261028.1
-passed the three local fixture checks below with both compatibility dates
-2026-07-08 and 2026-10-28. The configuration now uses 2026-10-28; local
-`wrangler deploy --dry-run` bundling also passed. This preserves the same narrow
-mock-transport scope described below; it is not a deployed-network test.
-
-Status: **instantiation + export-shape + in-memory-mock-transport smoke test,
-real and passing under `wrangler dev` and `wrangler deploy --dry-run` on this
-machine.** Not a real network handshake — workerd has no outbound UDP client
-socket API yet. See [docs/WASM_RUNTIME.md](../../docs/WASM_RUNTIME.md)'s
-"Workers / workerd status" section for the full picture, and
-[docs/WASM_CLIENT_PLAN.md §9](../../docs/WASM_CLIENT_PLAN.md#9-workerd-readiness-workstream-e--design-now-deploy-later)
-for the design constraints this fixture exercises.
+The fixture instantiates the production WASM module, checks its exports, and generates a QUIC Initial packet using an in-memory datagram transport. It runs under local Wrangler without Node compatibility flags. Workers gained UDP ingress on November 26. The fixture exercises the client and still requires a host transport to exchange packets with a remote server. [Cloudflare UDP ingress](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress) · [HTTP/3 WASM runtime](../../docs/WASM_RUNTIME.md)
 
 ## What this is
 
@@ -35,56 +23,12 @@ resolve it) and:
 
 Every request runs this whole sequence fresh and returns a JSON summary.
 
-## What was actually verified (this machine, this session)
+## Local verification
 
-```
-$ wrangler dev --port 18789 --local-protocol http
- ⛅️ wrangler 4.107.1
-⎔ Starting local server...
-[wrangler:info] Ready on http://localhost:18789
-
-$ curl -s http://localhost:18789/
-{
-  "ok": true,
-  "results": [
-    { "step": "instantiate", "ok": true, "detail": "WebAssembly.Instance created; exported linear memory present" },
-    { "step": "exports", "ok": true, "detail": "all 9 sampled h3c_*/qc_* exports resolved" },
-    { "step": "connect-generates-initial-packet", "ok": true, "detail": "captured 1 outbound datagram(s); first packet 1200 bytes, leading byte 0xc4" }
-  ]
-}
-```
-
-Repeated several times back to back (leading byte varies run to run — it
-encodes the packet-number length quiche picked, which depends on fresh
-per-connection randomness; every observed value was a valid QUIC v1 long-header
-Initial-packet first byte). Each request took ~2 s wall-clock: `connect()`
-never receives a real response (no peer exists), and the mock transport
-factory here does not resolve to a real network any faster, so `close()`
-correctly falls through to its bounded ~2 s drain-deadline fallback rather
-than hanging — itself a real, useful data point (the bounded-teardown code
-path runs correctly under workerd's timers too).
-
-```
-$ wrangler deploy --dry-run
- ⛅️ wrangler 4.107.1
-Total Upload: 1542.56 KiB / gzip: 630.20 KiB
-No bindings found.
---dry-run: exiting now.
-```
-
-Comfortably under the Workers free-tier 3 MB (gzip) bundle limit, let alone
-the 10 MB paid limit (docs/WASM_CLIENT_PLAN.md §9 C8).
-
-`wrangler.jsonc` deliberately sets `"compatibility_flags": []` — no
-`nodejs_compat` — and it still works: this package's `"./wasm"` entry point
-and everything it depends on (`lib/wasm/**`, minus the two Node-only files
-excluded from it) is host-agnostic by construction (uses only
-`WebAssembly`, `crypto.getRandomValues`, `performance.now()`,
-`TextEncoder`/`TextDecoder`, `setTimeout`/`queueMicrotask` — all real
-Workers runtime globals, none of them `nodejs_compat` polyfills). That is
-real, if narrow, positive signal on C15 (nodejs_compat fidelity is
-otherwise unverified) — for *this* code path specifically, it doesn't even
-need nodejs_compat to begin with.
+Wrangler 4.172.1 passed all three checks using compatibility date 2026-12-08.
+The same fixture also ran with the explicitly pinned workerd 1.20261208.1.
+The first datagram was a 1,200-byte QUIC Initial. Local bundling with
+`wrangler deploy --dry-run` passed.
 
 The package resolution itself was also verified independently of Wrangler,
 using Node's own conditional-exports algorithm and TypeScript's
@@ -133,7 +77,7 @@ theorized about).
 
 ```bash
 # From the repo root: build the wasm artifact first (needs WASI_SDK_PATH).
-export WASI_SDK_PATH=/path/to/wasi-sdk-33
+export WASI_SDK_PATH=/path/to/wasi-sdk-34
 pnpm run build:wasm
 pnpm run build:dist   # produces dist/wasm/index.workerd.js / index.d.ts
 

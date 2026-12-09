@@ -1,12 +1,6 @@
 [advisories]
 unmaintained = "all"
 yanked = "deny"
-# Existing compile-time macro dependency of the latest allocator control crate.
-# Owner: repository maintainers; review/expiry 2026-11-28.
-# scripts/check-advisory-exceptions.py enforces expiry and the exact parent.
-ignore = [
-    { id = "RUSTSEC-2024-0436", reason = "paste is an unmaintained build-time macro dependency; latest tikv-jemalloc-ctl has no replacement. Recheck upstream by 2026-11-28." },
-]
 
 [licenses]
 include-dev = true

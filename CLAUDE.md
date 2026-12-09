@@ -30,13 +30,13 @@ Always rebuild the NAPI module after changing Rust code. Always rebuild test TS 
 ### WASM client build (experimental, Phase 2 of docs/WASM_CLIENT_PLAN.md)
 
 ```bash
-export WASI_SDK_PATH=/path/to/wasi-sdk-33   # required; never assumed/downloaded by any script
+export WASI_SDK_PATH=/path/to/wasi-sdk-34   # required; never assumed/downloaded by any script
 pnpm run build:bssl-wasi                    # stage BoringSSL for wasm32-wasip1 (cached)
 pnpm run build:wasm                         # -> dist/wasm/http3_client.wasm
 HTTP3_WASM=1 pnpm run test:wasm             # import/export allowlist check (C2)
 ```
 
-`WASI_SDK_PATH` must point at a local wasi-sdk 33 install (`share/cmake/wasi-sdk-p1.cmake`
+`WASI_SDK_PATH` must point at a local wasi-sdk 34 install (`share/cmake/wasi-sdk-p1.cmake`
 must exist under it) — it is machine-specific, so no script hardcodes or downloads it.
 `build:wasm` also derives a few other wasm32-wasip1-only env vars
 (`BORING_BSSL_*_wasm32_wasip1`, `BINDGEN_EXTRA_CLANG_ARGS_wasm32_wasip1`,

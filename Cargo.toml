@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.96"
 
 [workspace.dependencies]
-boring = "=5.3.0"
+boring = "=5.6.1"
 bytes = "1"
 criterion = "0.8"
 crossbeam-channel = "0.5"
@@ -22,20 +22,20 @@ mio = "1"
 napi = "3"
 napi-build = "2"
 napi-derive = "3"
-nix = "0.31"
-quiche = "0.30"
+nix = "0.32"
+quiche = "0.30.1"
 rcgen = "0.14"
 ring = "0.17"
 serde = "1"
 serde_json = "1"
 slab = "0.4"
 socket2 = "0.6"
-tikv-jemalloc-ctl = "0.7"
-tikv-jemallocator = "0.7"
+tikv-jemalloc-ctl = "0.8"
+tikv-jemallocator = "0.8"
 
 [package]
 name = "http3"
-version = "1.0.0"
+version = "1.0.1"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -168,3 +168,4 @@ todo = "warn"
 # Use the generated boring-sys signature; see vendor/quiche/PATCHES.md.
 [patch.crates-io]
 quiche = { path = "vendor/quiche" }
+qlog = { path = "vendor/qlog" }

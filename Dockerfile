@@ -1,4 +1,4 @@
-ARG NODE_IMAGE=node:24.22.1-trixie-slim@sha256:89c5244bc22a9bc3287d89ebc7e49b9cb5bb84cd40e6175ac3421d5a9f68b95a
+ARG NODE_IMAGE=node:24.24.0-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7
 FROM amazon/aws-cli:2.39.0@sha256:6014c77975a4ae237395924cc821333f20bf87c91964a45dd4ed5f3b13b424f5 AS aws-cli
 
 FROM ${NODE_IMAGE} AS native-builder
@@ -14,10 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   git \
   && rm -rf /var/lib/apt/lists/*
 
-RUN curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal --default-toolchain 1.99.1
+RUN curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal --default-toolchain 1.100.1
 ENV PATH="/root/.cargo/bin:${PATH}"
 ENV CARGO_BUILD_JOBS=8
-RUN npm install -g pnpm@12.16.1
+RUN npm install -g pnpm@12.28.0
 
 WORKDIR /app
 
@@ -55,7 +55,7 @@ RUN curl -fsSL "https://codeload.github.com/acmesh-official/acme.sh/tar.gz/807da
 FROM ${NODE_IMAGE} AS hono-deps
 
 ENV CARGO_BUILD_JOBS=8
-RUN npm install -g pnpm@12.16.1
+RUN npm install -g pnpm@12.28.0
 
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

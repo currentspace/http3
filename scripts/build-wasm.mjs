@@ -45,7 +45,7 @@ function runInherit(cmd, args, opts = {}) {
 const wasiSdkPath = process.env.WASI_SDK_PATH;
 if (!wasiSdkPath) {
   die(
-    'WASI_SDK_PATH is not set. Point it at a wasi-sdk 33 install ' +
+    'WASI_SDK_PATH is not set. Point it at a wasi-sdk 34 install ' +
       '(share/cmake/wasi-sdk-p1.cmake must exist under it). Never hardcoded — ' +
       'see scripts/build-bssl-wasi.sh.',
   );
@@ -93,7 +93,7 @@ const bindgenClangArgs = [
 // CARGO_TARGET_<TRIPLE>_RUSTFLAGS is whitespace-separated, same as RUSTFLAGS.
 const rustflags = [
   '-L',
-  `native=${join(sysroot, 'lib/wasm32-wasip1/noeh')}`, // wasi-sdk 33 keeps libc++ here
+  `native=${join(sysroot, 'lib/wasm32-wasip1/noeh')}`, // wasi-sdk 34 keeps libc++ here
   '-L',
   `native=${join(sysroot, 'lib/wasm32-wasip1')}`,
   '-C',

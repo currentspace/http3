@@ -7,6 +7,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
   schedule:
     - cron: '0 6 * * 1'
 
@@ -43,38 +44,66 @@ jobs:
           {
             echo "Dependency review was skipped because GitHub dependency graph is not available for this repository."
             echo
-            echo "The npm audit and dependency inventory job still runs as the blocking dependency check."
+            echo "The independent npm and Rust audit jobs still run."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  dependency-audit-and-sbom:
+  npm-audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.16.1
+          version: 12.28.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24.22.1'
+          node-version: '24.24.0'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - name: Audit dependencies
         run: pnpm audit --audit-level high
+
+  rust-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install pinned audit tools
         run: |
           cargo install cargo-audit --version '=0.22.2' --locked
           cargo install cargo-deny --version '=0.20.2' --locked
-          bash scripts/install-syft.sh target/tools
-      - name: Audit Rust dependencies and exception scope
-        run: |
-          python3 scripts/check-advisory-exceptions.py
-          cargo audit --json > rust-audit.json
-          cargo deny check
+      - name: Audit Rust dependencies
+        run: cargo audit --json > rust-audit.json
+      - name: Check Rust dependency policy
+        if: success() || failure()
+        run: cargo deny check
+      - name: Upload Rust audit report
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-audit-json
+          path: rust-audit.json
+          if-no-files-found: warn
+
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 12.28.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.24.0'
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.100.1
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/install-syft.sh target/tools
       - name: Generate source SBOMs
         env:
           SYFT_BIN: target/tools/syft
@@ -87,7 +116,6 @@ jobs:
           name: dependency-inventory-json
           path: |
             dependency-inventory.json
-            rust-audit.json
             artifacts/sboms/*.cdx.json
 
   codeql:
@@ -107,13 +135,13 @@ jobs:
           languages: ${{ matrix.language }}
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.16.1
+          version: 12.28.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24.22.1'
+          node-version: '24.24.0'
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1

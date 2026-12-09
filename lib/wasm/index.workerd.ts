@@ -36,30 +36,10 @@
  * await eventLoop.connect('203.0.113.1:443', 'example.com');
  * ```
  *
- * ## Why there is no real transport here (docs/WASM_CLIENT_PLAN.md §9 C1)
- *
- * Workers has **no outbound UDP client socket API today**. `node:dgram`
- * under `nodejs_compat` is an import-compatible stub that silently drops
- * sends rather than a working transport — the plan is explicit that
- * "module presence must never be trusted" as a sign that UDP works. So
- * this file does **not** ship a `connectWorkerdUdp`-style adapter the way
- * `lib/wasm/node-udp-adapter.ts` does for Node: writing one would either
- * (a) silently do nothing useful, reproducing exactly the failure mode the
- * plan warns against, or (b) require inventing a fake API surface that
- * doesn't exist yet and would almost certainly not match whatever workerd
- * eventually ships (tracked at cloudflare/workerd#4463 — see
- * docs/WASM_RUNTIME.md's "Workers / workerd status" section for the full
- * writeup and a draft tracking-issue template). Instead:
- *
- * - The real path: implement {@link DatagramTransport} yourself against
- *   whatever workerd API exists by the time you read this, and pass it (or
- *   a factory for it) to the event loop constructor.
- * - {@link createUnavailableDatagramTransport} is a convenience stub for
- *   exactly one case — you're wiring this up *before* a real transport
- *   exists (e.g. exercising module loading / instantiation in CI) and want
- *   a loud, descriptive, impossible-to-miss failure the moment any I/O is
- *   actually attempted, rather than a silent no-op. It is **not** a
- *   working transport and never will be one.
+ * Workers supports inbound UDP flows in its connect handler. A client
+ * DatagramTransport needs to open a socket to a destination of its choosing.
+ * Track outbound sockets in cloudflare/workerd discussion 4463. The fixture
+ * injects its own in-memory transport for packet generation.
  */
 
 export { WasmMemoryError, ERR_HTTP3_WASM_MEMORY_LIMIT } from './memory-error.js';

@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
   const original = fs.readFileSync(controls, 'utf8');
   let browser;
   try {
-    browser = await chromium.launch({ args: [
+    browser = await chromium.launch({ channel: 'chromium', args: [
       ...(protocol === 'h2' ? ['--disable-quic'] : ['--origin-to-force-quic-on=localhost:1']),
       // The unused port 1 only enables Chromium's localhost root exception.
       // The app port is learned through Alt-Svc, never forced to QUIC.

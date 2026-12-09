@@ -13,34 +13,29 @@ allowBuilds:
 
 catalog:
   '@eslint/js': ^10.0.1
-  '@napi-rs/cli': ^3.10.9
-  '@types/node': ^24.19.2
+  '@napi-rs/cli': ^3.12.0
+  '@types/node': ^24.19.4
   c8: ^12.0.0
-  eslint: ^10.13.0
-  playwright: ^1.64.1
-  '@typescript/native': npm:typescript@^7.0.2
+  eslint: ^10.16.0
+  playwright: ^1.65.2
+  'typescript7': npm:typescript@^7.0.2
   typescript: npm:@typescript/typescript6@^6.0.2
-  typescript-eslint: ^8.72.1
+  typescript-eslint: ^8.75.0
 
-# Source builds use local native artifacts, not previously published prebuilds.
-ignoredOptionalDependencies:
-  - "@currentspace/http3-darwin-x64"
-  - "@currentspace/http3-linux-arm64-musl"
-  - "@currentspace/http3-linux-x64-musl"
-  - "@currentspace/http3-darwin-arm64"
-  - "@currentspace/http3-linux-arm64-gnu"
-  - "@currentspace/http3-linux-x64-gnu"
+overrides:
+  # Source builds load freshly compiled native artifacts.
+  '@currentspace/http3-*:optional': '-'
+  # c8 uses test-exclude 8, whose declared glob and minimatch lines are vulnerable.
+  'test-exclude@8>glob': ^14.0.9
+  'test-exclude@8>minimatch': ^11.0.12
 
 minimumReleaseAgeExclude:
-  - '@cloudflare/workerd-darwin-64@1.20261028.1'
-  - '@cloudflare/workerd-darwin-arm64@1.20261028.1'
-  - '@cloudflare/workerd-linux-64@1.20261028.1'
-  - '@cloudflare/workerd-linux-arm64@1.20261028.1'
-  - '@cloudflare/workerd-windows-64@1.20261028.1'
-  - '@cloudflare/workers-types@5.20261028.1'
-  - miniflare@5.20261023.1-beta
-  - workerd@1.20261028.1
-  - wrangler@4.154.0
-  - '@currentspace/http3@0.9.5'
-  - playwright-core@1.65.0-alpha-2026-10-29
-  - playwright@1.65.0-alpha-2026-10-29
+  - "@cloudflare/workerd-darwin-64@1.20261208.1"
+  - "@cloudflare/workerd-darwin-arm64@1.20261208.1"
+  - "@cloudflare/workerd-linux-64@1.20261208.1"
+  - "@cloudflare/workerd-linux-arm64@1.20261208.1"
+  - "@cloudflare/workerd-windows-64@1.20261208.1"
+  - "@cloudflare/workers-types@5.20261208.1"
+  - miniflare@5.20261207.1
+  - workerd@1.20261208.1
+  - wrangler@4.172.1

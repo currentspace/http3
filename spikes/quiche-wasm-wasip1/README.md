@@ -5,7 +5,7 @@ It creates a client connection, generates a QUIC Initial packet, and reports the
 PTO. Build and run with the same ABI-matched BoringSSL and SDK as the main client:
 
 ```bash
-export WASI_SDK_PATH=/path/to/wasi-sdk-33
+export WASI_SDK_PATH=/path/to/wasi-sdk-34
 node scripts/build-wasm.mjs --spike
 ```
 

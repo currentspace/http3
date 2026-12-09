@@ -20,7 +20,7 @@ that material.
 - It is **designed for, but not yet deployable in, Cloudflare Workers**
   (`workerd`): the protocol core and its WASI shim are host-agnostic by
   construction, but Workers has no outbound UDP client socket API yet. See
-  [Workers / workerd status](#workers--workerd-status-not-yet-deployed)
+  [Workers / workerd status](#workers--workerd-status)
   below.
 - It supports Node servers (`createSecureServer`, `createNodeServerFactory`,
   `createQuicServer`) and clients through the same public APIs as native.
@@ -35,12 +35,12 @@ that material.
 
 ## Prerequisites: building the artifact
 
-Building the wasm artifact requires a local **wasi-sdk 33** install. It is
+Building the wasm artifact requires a local **wasi-sdk 34** install. It is
 never downloaded or assumed by any script — you point `WASI_SDK_PATH` at
 your own install:
 
 ```bash
-export WASI_SDK_PATH=/path/to/wasi-sdk-33   # must contain share/cmake/wasi-sdk-p1.cmake
+export WASI_SDK_PATH=/path/to/wasi-sdk-34   # must contain share/cmake/wasi-sdk-p1.cmake
 pnpm run build:wasm                         # -> dist/wasm/http3_client.wasm
 ```
 
@@ -48,7 +48,7 @@ If `WASI_SDK_PATH` is unset, `build:wasm` fails immediately with (verified
 by running it without the variable set):
 
 ```
-build-wasm: error: WASI_SDK_PATH is not set. Point it at a wasi-sdk 33 install
+build-wasm: error: WASI_SDK_PATH is not set. Point it at a wasi-sdk 34 install
 (share/cmake/wasi-sdk-p1.cmake must exist under it). Never hardcoded — see
 scripts/build-bssl-wasi.sh.
 ```
@@ -56,7 +56,7 @@ scripts/build-bssl-wasi.sh.
 `pnpm run build:wasm` (`scripts/build-wasm.mjs`) runs the whole pipeline in
 one step — you do not need to run anything else first:
 
-1. Stages BoringSSL from locked boring-sys 5.3.0 for `wasm32-wasip1`
+1. Stages BoringSSL from locked boring-sys 5.6.1 for `wasm32-wasip1`
    (`scripts/build-bssl-wasi.sh`). Archives are cached under
    `target/bssl-wasi/<version>/<recipe-hash>/`; the key includes SDK/compiler,
    CMake, and the build recipe. Upstream `OPENSSL_NO_SOCK` and `getentropy`
@@ -69,11 +69,9 @@ one step — you do not need to run anything else first:
 3. Runs `wasm-opt -Oz --strip-debug` (or copies the unoptimized artifact if
    binaryen is unavailable) to `dist/wasm/http3_client.wasm`.
 
-SDK 34 is deferred until stable Rust includes its WASI startup ABI: Rust 1.99
-fails to link the standalone spike with `undefined symbol: __wasi_init_tp`.
-See [upstream compatibility evidence](https://github.com/napi-rs/napi-rs/issues/3491).
-The standalone
-Initial-packet spike uses the same build environment:
+Stable Rust 1.100.1 and SDK 34 build both the production reactor and the
+standalone command module. Rust 1.99 lacked the required SDK 34 startup ABI.
+The standalone Initial-packet spike uses the same build environment:
 
 ```bash
 node scripts/build-wasm.mjs --spike
@@ -322,20 +320,14 @@ normal completed streams preserve already admitted data.
 
 ### Workers / `workerd` status
 
-**Current reality: still not deployable for real traffic.** The protocol
-core and its WASI shim are host-agnostic by design (the same `.wasm`
-module and shim code are meant to run under a future workerd adapter with
-zero changes), but Workers has no outbound UDP client socket API today,
-and `node:dgram` under `nodejs_compat` is an import-compatible stub that
-silently drops sends rather than a working transport. Track the platform
-request at
-[cloudflare/workerd discussion #4463](https://github.com/cloudflare/workerd/discussions/4463)
-(this repo's own request for a minimal outbound-UDP-client surface is
-recorded there — see the draft template at the end of this section if you
-want to actually file it). [WASM_CLIENT_PLAN.md §9](./WASM_CLIENT_PLAN.md#9-workerd-readiness-workstream-e--design-now-deploy-later)
-has the full constraints table and the design decisions already made to
-accommodate it (frozen clock, no local address control, isolate memory
-budget, etc.).
+As of December 9, 2026, the fixture runs the protocol core in workerd and
+collects its outgoing Initial packets in memory. Cloudflare enabled UDP
+**ingress** by default on the November 26 compatibility date. An inbound
+`connect()` handler can read datagrams and reply to the initiating peer. Our
+client needs to select a destination, send the first packet and receive the
+peer's reply. Cloudflare has yet to document that outbound socket interface.
+Track the existing request and verify a real outbound HTTP/3 handshake before
+advertising Workers client connectivity. [Cloudflare compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress) · [Posted outbound request](https://github.com/cloudflare/workerd/discussions/4463#discussioncomment-17539241)
 
 #### What Phase 5 built
 
@@ -471,53 +463,11 @@ covers everything short of the missing UDP piece).
 4. Re-running this phase's C7 smoke test — or a fuller version of it —
    once a real transport exists, to drive an actual handshake end to end.
 
-#### Draft tracking issue (not filed — copy-paste this yourself)
-
-Per this project's own convention (see the Phase 2 quiche-patch-upstreaming
-note in WASM_CLIENT_PLAN.md §12), no agent creates real external GitHub
-artifacts on your behalf. The `cloudflare-udp-client-discussion-comment.md`
-file at the repo root already has this repo's drafted comment for
-cloudflare/workerd discussion #4463. If you also want an **internal
-tracking issue** in this repo (to watch #4463 and revisit the adapter once
-UDP ships), here is a ready-to-file draft:
-
-> **Title:** Track cloudflare/workerd#4463 (outbound UDP) for the wasm
-> client's workerd `DatagramTransport`
->
-> **Body:**
->
-> This repo's wasm-backed HTTP/3 + raw QUIC client
-> (docs/WASM_CLIENT_PLAN.md) is designed to run under Cloudflare Workers
-> with zero changes to the protocol core once workerd ships an outbound
-> UDP client socket API. Everything on our side is ready and smoke-tested
-> (`lib/wasm/index.workerd.ts`, the `"./wasm"` package export,
-> `examples/workerd-client/`) except the actual transport, which cannot
-> exist until the platform ships one.
->
-> - Upstream tracking: <https://github.com/cloudflare/workerd/discussions/4463>
-> - This repo's request comment: `cloudflare-udp-client-discussion-comment.md`
-> - When #4463 lands (or a `cloudflare:sockets`-style datagram API ships):
->   1. Implement a new `lib/wasm/workerd-udp-adapter.ts` (or similar) —
->      a second `DatagramTransport` implementation, mirroring
->      `lib/wasm/node-udp-adapter.ts`'s shape — **with a capability probe
->      that round-trips a real packet before trusting the transport**
->      (see docs/WASM_CLIENT_PLAN.md §6.5: never trust a `node:dgram`- or
->      similarly-shaped module's mere presence as a sign UDP actually
->      works).
->   2. Extend `examples/workerd-client/` (or add a new example) to drive a
->      real handshake against a real server, replacing the current mock
->      transport.
->   3. Revisit C15 (nodejs_compat fidelity for `node:stream`/`node:events`/
->      `Buffer`) once a real application-shaped consumer exists to test
->      against.
->   4. Update docs/WASM_RUNTIME.md's status from "not yet deployable" to
->      real usage instructions.
-
 ## Troubleshooting
 
 ### `build:wasm` fails with "WASI_SDK_PATH is not set"
 
-Expected, verified behavior — you must point it at your own wasi-sdk 33
+Expected, verified behavior — you must point it at your own wasi-sdk 34
 install (`share/cmake/wasi-sdk-p1.cmake` must exist under the path). No
 script downloads or infers this path, by design, since it's
 machine-specific.

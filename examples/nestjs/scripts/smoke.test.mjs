@@ -70,7 +70,7 @@ for (const [protocol, version] of [['h3', '3.0'], ['h2', '2.0'], ['h1', '1.1']])
       assert.equal(response.status, 200);
       assert.deepEqual(JSON.parse(response.body), { message: 'Hello, NestJS', httpVersion: version });
       assert.equal(response.headers['x-example-middleware'], 'nestjs');
-      assert.equal(response.headers['alt-svc'], `h3=":${port}"; ma=60`);
+      assert.equal(response.headers['alt-svc'], `h3=":${port}"; ma=86400`);
     });
     await t.test('JSON parser and raw-body signature input', async () => {
       const body = Buffer.from('{ "hello": "world", "n": 42 }');

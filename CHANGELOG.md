@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1
+
+- Update the native and WASM QUIC stack to quiche 0.30.1 and BoringSSL bindings
+  5.6.1. Adopt upstream stream cancellation and reset handling, retain the
+  peer MTU ceiling and TLS error binding, and enable the upstream default
+  outstanding-packet limit.
+- Rebuild the WASM core with Rust 1.100.1 and WASI SDK 34. Refresh serde_json,
+  the native allocator, Node-API bridge and build dependencies.
+- Update CI and container runtimes to Node 24.24.0 and 26.15.0, which include
+  HTTP/2 and TLS security fixes. Applications that supply Node themselves
+  should upgrade their runtime to a patched release on their supported line.
+- Refresh the published-package Next.js and NestJS examples and browser checks.
+  Add two-way Bun HTTP/3 interoperability and an end-to-end client quickstart.
+
 ## 1.0.0
 
 - Select the bundled WASM runtime automatically when the native addon cannot

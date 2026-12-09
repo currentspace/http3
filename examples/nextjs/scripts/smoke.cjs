@@ -45,7 +45,7 @@ async function until(predicate, timeout, description) {
   try {
     await until(() => exited || logs.includes('Ready: https://'), 60000, 'Next startup');
     assert.equal(exited, false, logs);
-    browser = await chromium.launch({ ...(process.env.CHROMIUM_EXECUTABLE ? {executablePath:process.env.CHROMIUM_EXECUTABLE} : {}), args: [
+    browser = await chromium.launch({ channel: 'chromium', ...(process.env.CHROMIUM_EXECUTABLE ? {executablePath:process.env.CHROMIUM_EXECUTABLE} : {}), args: [
       ...(forceH2 ? ['--disable-quic'] : []),
       // Local certificate-policy diagnostic: force an UNUSED port only.
       // Chromium permits unknown roots by hostname, but forced transport matches host AND port.
@@ -69,7 +69,7 @@ async function until(predicate, timeout, description) {
     await page.goto(origin, { waitUntil: 'networkidle' });
     report.initialDocument = report.responses.find(r => r.url === origin + '/');
     assert.equal(report.initialDocument.protocol, 'h2');
-    assert.equal(report.initialDocument.headers['alt-svc'], `h3=":${port}"; ma=60`);
+    assert.equal(report.initialDocument.headers['alt-svc'], `h3=":${port}"; ma=86400`);
     report.discoveryReloads = [];
     for (let attempt = 0; attempt < (forceH2 ? 1 : 12); attempt++) {
       await delay(250);

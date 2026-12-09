@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "hono": "^4.13.14"
+    "hono": "^4.13.24"
   }
 }

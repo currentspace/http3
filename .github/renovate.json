@@ -41,7 +41,7 @@
     {
       "matchPackageNames": [
         "typescript",
-        "@typescript/native",
+        "typescript7",
         "@typescript/typescript6",
         "typescript-eslint",
         "eslint",

@@ -5,19 +5,19 @@ A local Next.js App Router application using the experimental
 HTTP/2 or HTTP/1.1 over TLS/TCP on the same port. Next's Fast Refresh WebSocket
 uses the HTTP/1.1 upgrade bridge; page, asset, API, and RSC traffic can use HTTP/3.
 
-This example uses the published `@currentspace/http3@0.9.5`. No patch to Next.js
+This example uses the published `@currentspace/http3@1.0.0`. No patch to Next.js
 is required. Next and React are dependencies of this example only.
 
 ## Run locally
 
-Use Node.js 24+ on a supported native platform: macOS arm64 or Linux x64/arm64
-with glibc. OpenSSL must be available for the certificate helper. See the
+Use Node.js 24+ on a supported native platform: macOS or Linux on x64 or arm64,
+with glibc or musl on Linux. OpenSSL must be available for the certificate helper. See the
 [support matrix](../../docs/SUPPORT_MATRIX.md) for other environments.
 
 From this directory (or a copy of it outside the repository):
 
 ```sh
-npm install
+npm ci --include=optional
 npm run certs
 npm run dev
 ```
@@ -144,19 +144,18 @@ HTTP3_TEST_NAVIGATION_ROUNDS=30 HTTP3_TEST_REPORT=/tmp/next-http3.json npm run s
 CHROMIUM_EXECUTABLE=/absolute/path/to/chromium npm run smoke
 ```
 
-The test dependency is pinned to Playwright `1.65.0-alpha-2026-10-29`, whose
-Chromium `157.0.8103.15` passed this fixture. The previously tested Chromium
+The test dependency is Playwright `1.65.2`, which ships Chromium
+`159.0.8154.6`. The previously tested Chromium
 `156.0.8078.4` can report `ERR_ABORTED` after a streamed `no-store` response has
 already reached EOF. That issue also reproduces with plain Node HTTP, without
 Next or this library. See the [Chromium fix](https://chromium-review.googlesource.com/c/chromium/src/+/8508456)
 and [Playwright issue](https://github.com/microsoft/playwright/issues/42742).
 Use a browser containing the fix; do not discard request failures or weaken
-Next's cache policy to make the tests pass. The prerelease dependency is for
-this example's tests, not the server runtime.
+Next's cache policy to make the tests pass. Playwright is a development dependency.
 
 ## Use with an existing Next.js app
 
-1. Install `@currentspace/http3@^0.9.5` in your app.
+1. Install `@currentspace/http3@^1.0.0` in your app.
 2. Copy `server.cjs` to the app root and supply TLS certificate paths.
 3. Use `node server.cjs` for development and
    `NODE_ENV=production node server.cjs` after `next build` for the built app.
@@ -180,7 +179,7 @@ explicit bind address. The certificate SANs include IPv4 and IPv6 loopback;
 browser tests do not force localhost to IPv4. For strictly local IPv4 use, bind
 127.0.0.1 and use that IP consistently in URLs.
 
-The unreleased `http3 dev-cert` CLI provides a constrained CA and explicit trust
+The `http3 dev-cert` CLI provides a constrained CA and explicit trust
 installation/removal. See [local development](../../docs/LOCAL_DEVELOPMENT.md).
 Set `TLS_KEY_FILE`, `TLS_CERT_FILE`, and (for internal clients) `TLS_CA_FILE`;
 set `NODE_EXTRA_CA_CERTS` before starting Node's ordinary HTTPS clients. The
