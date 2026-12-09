@@ -28,7 +28,12 @@ try {
     execPath: process.env.BUN_BIN || 'bun',
     execArgv: [],
     serialization: 'json',
-    env: { ...process.env, NODE_EXTRA_CA_CERTS: join(directory, 'ca.pem'), SSL_CERT_FILE: join(directory, 'ca.pem'), BUN_FEATURE_FLAG_EXPERIMENTAL_HTTP3_CLIENT: '1' },
+    env: {
+      ...process.env,
+      NODE_EXTRA_CA_CERTS: join(directory, 'ca.pem'),
+      SSL_CERT_FILE: join(directory, 'ca.pem'),
+      BUN_FEATURE_FLAG_EXPERIMENTAL_HTTP3_CLIENT: '1',
+    },
   });
   const stopped = once(peer, 'exit').then(([code, signal]) => {
     throw new Error('Bun exited before interoperability checks completed: ' + (signal || code));
@@ -37,8 +42,12 @@ try {
     once(peer, 'message', { signal: AbortSignal.timeout(15_000) }), stopped,
   ]);
   assert.ok(Number.isInteger(ready.port) && ready.port > 0);
-  session = await connectAsync('127.0.0.1:' + ready.port, { ca, servername: 'localhost', runtimeMode: 'portable', connectTimeoutMs: 10_000 });
-  const request = await session.requestAsync({ ':method': 'GET', ':scheme': 'https', ':authority': 'localhost:' + ready.port, ':path': '/from-node' }, { endStream: true });
+  session = await connectAsync('127.0.0.1:' + ready.port, {
+    ca, servername: 'localhost', runtimeMode: 'portable', connectTimeoutMs: 10_000,
+  });
+  const request = await session.requestAsync({
+    ':method': 'GET', ':scheme': 'https', ':authority': 'localhost:' + ready.port, ':path': '/from-node',
+  }, { endStream: true });
   const [headers, body] = await Promise.race([
     Promise.all([once(request, 'response'), text(request)]),
     stopped,

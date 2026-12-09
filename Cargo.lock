@@ -777,6 +777,7 @@ dependencies = [
  "slab",
  "socket2",
  "tikv-jemalloc-ctl",
+ "tikv-jemalloc-sys",
  "tikv-jemallocator",
 ]
 

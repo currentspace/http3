@@ -2,16 +2,16 @@
  * Hono HTTP/3 server example using serveFetch().
  *
  * Setup:
- *   cd examples/hono && npm install
- *   cd ../certs && ./generate.sh
+ *   pnpm install --frozen-lockfile && pnpm run build
+ *   ./examples/certs/generate.sh
  *
  * Usage:
- *   npx tsx examples/hono/server.ts
+ *   node examples/hono/server.ts
  *
  * Test:
- *   npx tsx examples/raw-api/client.ts localhost:4433 /
- *   npx tsx examples/raw-api/client.ts localhost:4433 /json
- *   npx tsx examples/raw-api/client.ts localhost:4433 /hello/world
+ *   node examples/raw-api/client.ts localhost:4433 /
+ *   node examples/raw-api/client.ts localhost:4433 /json
+ *   node examples/raw-api/client.ts localhost:4433 /hello/world
  */
 
 import { Hono } from 'hono';

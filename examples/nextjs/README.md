@@ -86,8 +86,10 @@ and verify `h2` or `h3` in DevTools. It provides these protocols directly withou
 Nginx. This addresses the scenarios in Next.js discussions
 [#19653](https://github.com/vercel/next.js/discussions/19653) and
 [#85001](https://github.com/vercel/next.js/discussions/85001), as tested on Node
-24/26 with Chromium 157.0.8103.15; it does not imply identical behavior in every
-browser or historical Next release.
+24/26 in the original October fixture. On December 9, 2026, Next 16.5.1 and
+published `@currentspace/http3@1.0.0` passed all eight development and production
+H2/H3 browser combinations on macOS arm64, using Node 24.24.0 and 26.15.0 with
+Chromium 159.0.8154.6. Each run checked streamed uploads and ten client navigations.
 
 ## Verify the protocol
 

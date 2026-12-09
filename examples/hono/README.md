@@ -1,26 +1,28 @@
 # Hono Example
 
-Demonstrates running a Hono application over HTTP/3 using `serveFetch`.
+Run a Hono application over HTTP/3 using `serveFetch`. The workspace targets
+Hono 4.13.24. On December 9, 2026 the same example also passed greeting,
+route-parameter, and POST echo requests over HTTP/3 with Hono 5.0.0 on
+Node 24.24.0, macOS arm64.
 
 ## Setup
 
 ```bash
-npm install
-npm run build
-cd examples/hono && npm install
-cd ../certs && ./generate.sh
+pnpm install --frozen-lockfile
+pnpm run build
+./examples/certs/generate.sh
 ```
 
 ## Run
 
 ```bash
-npx tsx examples/hono/server.ts
+node examples/hono/server.ts
 ```
 
 ## Test
 
 ```bash
-npx tsx examples/raw-api/client.ts localhost:4433 /
-npx tsx examples/raw-api/client.ts localhost:4433 /json
-npx tsx examples/raw-api/client.ts localhost:4433 /hello/world
+node examples/raw-api/client.ts localhost:4433 /
+node examples/raw-api/client.ts localhost:4433 /json
+node examples/raw-api/client.ts localhost:4433 /hello/world
 ```

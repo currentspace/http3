@@ -69,6 +69,15 @@ The Cargo audit database at commit `94bf588e60c2b4779286058de56a44d65725d6ec`
 reported zero vulnerabilities, unmaintained packages or yanked resolutions.
 Cargo-deny passed advisory, ban, license and source checks.
 
+## December 2026 JavaScript update
+
+The compiler remains TypeScript 7.0.2 with the TypeScript 6 compatibility API
+for tooling. The workspace uses Node 24 declarations 24.19.4, napi CLI 3.12.0,
+pnpm 12.28.0 and Playwright 1.65.2. Next 16.5.1 and Nest 12.6.3 are qualified
+through standalone npm installs. Keep their lockfiles alongside the workspace
+pnpm lock. Review the scoped test-exclude overrides when c8 updates and rerun
+the FFI coverage lane before removing them.
+
 ## October 2026 compatibility decisions
 
 - Preserve the Node 24 runtime contract; use the latest Node 24 types (24.19.2)

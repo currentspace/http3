@@ -113,15 +113,11 @@ do not establish public certificate trust or qualify other browsers. The pinned
 Chromium 159 test build also avoids the older Chromium RSC issue documented in
 the [standalone Next example](../nextjs/README.md).
 
-Local qualification on macOS arm64, 2026-10-29: Node 24.22.1 and 26.13.0 passed
-the development and production browser suites with Chromium 157.0.8103.15 over
-both H3 and H2 (eight combinations). H3 runs observed two raw Cookie fields and
-verified the joined values through Nest, Next, SSR, and the Next-to-BFF call.
-The API suite passed across H3/H2/HTTP1, and the library's 240 core tests passed
-on both Node versions. This includes mixed-protocol Express requests, redirects,
-and streamed proxy uploads using `http-proxy-middleware` 4.2.1. The Linux CI
-workflow is provided but has not been run as
-part of this local qualification.
+On December 9, 2026 the published 1.0.0 package passed the eight macOS arm64
+browser combinations across Node 24.24.0 and 26.15.0, Chromium 159.0.8154.6,
+development and production builds, and H2 and H3. The protocol suite passed
+29 checks per Node version and build mode, including split Cookie fields,
+cancellation, and all three HTTP versions.
 
 This uses Next's custom-server mode, not its generated standalone server. The
 Node facade supports a subset of Node's HTTP APIs; plugins needing raw sockets,

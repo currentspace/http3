@@ -1557,10 +1557,11 @@ mod tests {
             .send_body(&mut server_conn, stream_id, b"unread body", true)
             .expect("body");
         let mut events = Vec::new();
-        for _ in 0..10 {
-            exchange_h3_packets(&mut client, &mut server_conn, client_addr, server_addr);
-            client.poll_h3_events(7, 16, &mut events);
-        }
+        // Deliver body and FIN to the reader, but let the sender cancel before
+        // its FIN is acknowledged. Once FIN and all bytes are acknowledged,
+        // QUIC's send half is already complete and no RESET_STREAM is needed.
+        exchange_h3_packets(&mut client, &mut server_conn, client_addr, server_addr);
+        client.poll_h3_events(7, 16, &mut events);
         assert_eq!(client.read_credit.get(&stream_id), Some(&0));
         assert!(client.pending_readable.contains(&stream_id));
         server_conn
@@ -1571,6 +1572,7 @@ mod tests {
             exchange_h3_packets(&mut client, &mut server_conn, client_addr, server_addr);
             client.poll_h3_events(7, 16, &mut events);
         }
+        assert_eq!(client.quiche_conn.stats().reset_stream_count_remote, 1);
         let resets: Vec<_> = events
             .iter()
             .filter(|event| {

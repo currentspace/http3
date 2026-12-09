@@ -516,6 +516,8 @@ describe('browser HTTP/3 compatibility', { skip: !ENABLED && 'set HTTP3_BROWSER_
       },
       launchOptions(testPort) {
         return {
+          // Use full Chromium. Its headless shell can stall animation-frame polling on macOS.
+          channel: 'chromium',
           args: [
             '--no-sandbox',
             '--enable-quic',

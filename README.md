@@ -22,8 +22,15 @@ npm install @currentspace/http3
 ```
 
 Version **1.0.0** adds automatic WASM fallback, bounded large writes, facade
-runtime metadata, and native packages for Linux musl and Intel macOS. Earlier
-0.9.9 installations require explicit WASM when a native addon is unavailable.
+runtime metadata, and native packages for Linux musl and Intel macOS. To upgrade a 0.x application, change the dependency range explicitly with
+`npm install @currentspace/http3@^1.0.0` and commit the refreshed lockfile.
+A `^0.9.x` range stays on 0.9. Keep the native sidecar at the version selected
+by the root package. Applications that require native I/O can keep
+`runtimeMode: 'portable'` or set `fallbackPolicy: 'error'`.
+
+Use a patched Node runtime on your supported line. Node 24.24.0 and 26.15.0
+include HTTP/2 and TLS security fixes used by the fallback listener.
+[Node security release](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
 
 Keep optional dependencies enabled for native performance. If the native addon
 cannot load, the default `auto` mode selects the bundled WASM runtime and emits

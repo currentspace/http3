@@ -117,6 +117,7 @@ mark_done
 
 step "rust unit tests"
 pnpm run test:rust:unit
+cargo test --locked --lib --no-default-features --features native-jemalloc allocator::tests
 mark_done
 
 step "rust loom tests"

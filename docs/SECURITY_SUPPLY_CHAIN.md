@@ -2,10 +2,10 @@
 
 ## CI Controls
 
-- `npm audit` with high-severity threshold
+- Independent pnpm and Rust audit jobs. The workspace npm advisory check fails at high severity. Rust runs both cargo-audit and cargo-deny.
 - Dependency review on pull requests
 - CodeQL static analysis
-- SBOM generation (`npm sbom`)
+- A separate SBOM job produces CycloneDX inventories from the pnpm lock and a Syft source scan, annotated with the resolved Cargo and native source versions.
 - Lint + typecheck gate
 - Browser compatibility smoke (Chromium, Firefox, and WebKit)
 - Rust clippy gate

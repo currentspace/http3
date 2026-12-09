@@ -69,18 +69,27 @@ try {
   process.stdout.write(output);
   // Compile a consumer against the installed tarball, not source aliases.
   const require = createRequire(import.meta.url);
-  const compilerManifest = require.resolve('typescript/package.json');
-  const compiler = JSON.parse(readFileSync(compilerManifest, 'utf8'));
-  const compilerBin = resolve(compilerManifest, '..', compiler.bin.tsc ?? compiler.bin.tsc6);
+  const compilers = ['typescript', 'typescript7'].map(name => {
+    const path = require.resolve(`${name}/package.json`);
+    const { bin, version } = JSON.parse(readFileSync(path, 'utf8'));
+    return { version, path: resolve(path, '..', bin.tsc ?? bin.tsc6) };
+  });
+  function compileInstalledTypes(moduleResolution, description) {
+    for (const compiler of compilers) {
+      // TypeScript 7 removed the legacy Node resolver.
+      if (moduleResolution === 'node' && !compiler.version.startsWith('6.')) continue;
+      run(process.execPath, [compiler.path, '-p', 'tsconfig.json']);
+      console.log(`TypeScript ${compiler.version}: ${description}`);
+    }
+  }
   copyFileSync(join(repoRoot, 'scripts/fixtures/installed-consumer.ts'), join(tempDir, 'consumer.ts'));
   for (const [moduleResolution, module] of [['node', 'CommonJS'], ['node16', 'Node16'], ['nodenext', 'NodeNext'], ['bundler', 'ESNext']]) {
     writeFileSync(join(tempDir, 'tsconfig.json'), JSON.stringify({ compilerOptions: {
       moduleResolution, module, target: 'ES2022', strict: true, noEmit: true,
-      skipLibCheck: false, ignoreDeprecations: '6.0',
+      skipLibCheck: false, ...(moduleResolution === 'node' && { ignoreDeprecations: '6.0' }),
       typeRoots: [resolve(repoRoot, 'node_modules/@types')], types: ['node'],
     }, files: ['consumer.ts'] }));
-    run(process.execPath, [compilerBin, '-p', 'tsconfig.json']);
-    console.log(`Installed type declarations resolve with moduleResolution=${moduleResolution}`);
+    compileInstalledTypes(moduleResolution, `installed Node declarations resolve with ${moduleResolution}`);
   }
   copyFileSync(join(repoRoot, 'scripts/fixtures/installed-worker-consumer.ts'), join(tempDir, 'worker.ts'));
   for (const condition of ['workerd', 'worker']) {
@@ -89,8 +98,7 @@ try {
         moduleResolution, module, customConditions: [condition], target: 'ES2022',
         lib: ['ES2022', 'WebWorker'], types: [], strict: true, noEmit: true, skipLibCheck: false,
       }, files: ['worker.ts'] }));
-      run(process.execPath, [compilerBin, '-p', 'tsconfig.json']);
-      console.log(`Installed ${condition} declarations resolve with ${moduleResolution} and no Node types`);
+      compileInstalledTypes(moduleResolution, `installed ${condition} declarations resolve with ${moduleResolution} and no Node types`);
     }
     run(process.execPath, [`--conditions=${condition}`, '-e', `
       const assert = require('node:assert/strict');

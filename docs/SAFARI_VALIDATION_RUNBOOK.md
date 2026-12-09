@@ -14,6 +14,20 @@ only its temporary CA for the test, record the source revision and certificate
 fingerprint, and restore the original trust settings afterward. Do not treat
 Playwright WebKit results as evidence of real Safari behavior.
 
+## Hosted Safari evidence
+
+Run the **Safari** workflow on the candidate ref. Set `stable_version` to
+Apple's current stable version. The job verifies the installed version before
+changing trust on its disposable macOS runner. [Safari release notes](https://developer.apple.com/documentation/safari-release-notes)
+
+Download the artifact named for the candidate commit. It contains the actual
+SafariDriver capabilities, initial and reloaded page screenshots, fetch results,
+EventSource reconnect IDs, server-observed protocols, curl H2 and H3 responses
+and trust cleanup receipt. Review `inspector-status.txt`. When runner GUI
+permissions allow it, `inspector-network.png` captures the actual Network tab.
+Verify the intended requests are visible. When that capture is unavailable or
+incomplete, capture the Web Inspector network entries manually on the candidate.
+
 ## Validation checklist
 
 1. Run `pnpm run safari:checklist` and use it as the execution worksheet.

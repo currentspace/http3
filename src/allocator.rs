@@ -102,27 +102,30 @@ fn maintenance_interval_impl() -> Duration {
 fn maintenance_tick_impl() {
     let _ = tikv_jemalloc_ctl::epoch::advance();
 
-    let Ok(narenas) = tikv_jemalloc_ctl::arenas::narenas::read() else {
-        return;
-    };
-
-    for arena in 0..narenas {
-        purge_arena(arena);
+    let status = purge_arenas();
+    if status != 0 {
+        log::debug!(
+            "jemalloc arena purge failed: {}",
+            std::io::Error::from_raw_os_error(status)
+        );
     }
 }
 
-#[cfg(all(
-    feature = "native-jemalloc",
-    not(target_env = "msvc"),
-    target_os = "macos"
-))]
+#[cfg(all(feature = "native-jemalloc", target_os = "macos"))]
 #[allow(unsafe_code)]
-fn purge_arena(arena: u32) {
-    let name = format!("arena.{arena}.purge\0");
-    // SAFETY: `name` is NUL-terminated and lives for the duration of the
-    // mallctl call. The `arena.<i>.purge` command has no payload; the ctl crate
-    // models command-style mallctls through a zero-sized write.
-    let _ = unsafe { tikv_jemalloc_ctl::raw::write(name.as_bytes(), ()) };
+fn purge_arenas() -> libc::c_int {
+    // 4096 is jemalloc's public MALLCTL_ARENAS_ALL index. The command
+    // rejects even a zero-sized write when the new-value pointer is non-null.
+    // SAFETY: the key is a static C string. Both input and output are absent.
+    unsafe {
+        tikv_jemalloc_sys::mallctl(
+            c"arena.4096.purge".as_ptr(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            0,
+        )
+    }
 }
 
 #[cfg(not(all(
@@ -160,6 +163,18 @@ mod tests {
         assert!(conf.contains("muzzy_decay_ms:5000"));
         assert!(conf.contains("narenas:4"));
         assert!(conf.contains("abort_conf:true"));
+    }
+
+    #[cfg(all(feature = "native-jemalloc", target_os = "macos"))]
+    #[test]
+    fn jemalloc_accepts_arena_purge() {
+        assert_eq!(super::purge_arenas(), 0);
+    }
+
+    #[cfg(all(feature = "native-jemalloc", target_os = "linux"))]
+    #[test]
+    fn jemalloc_background_thread_is_enabled() {
+        assert!(tikv_jemalloc_ctl::background_thread::read().expect("read background_thread"));
     }
 
     #[test]

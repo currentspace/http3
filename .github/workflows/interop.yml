@@ -67,8 +67,8 @@ jobs:
       - run: pnpm run build
       - name: Install Bun peer
         run: |
-          npm install --prefix "$RUNNER_TEMP/bun-peer" --no-package-lock --no-fund --no-audit bun@1.4.5
-          echo "$RUNNER_TEMP/bun-peer/node_modules/.bin" >> "$GITHUB_PATH"
+          npm install --prefix "$RUNNER_TEMP/bun-peer" --no-package-lock --ignore-scripts --no-fund --no-audit @oven/bun-linux-x64@1.4.5
+          echo "BUN_BIN=$RUNNER_TEMP/bun-peer/node_modules/@oven/bun-linux-x64/bin/bun" >> "$GITHUB_ENV"
       - run: node scripts/bun-interop.mjs
 
   quiche-loopback:

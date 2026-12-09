@@ -114,10 +114,14 @@ async function until(predicate, timeout, description) {
     assert.ok(report.responses.some(r => r.url.includes('_rsc=')), 'client navigation fetched an RSC response');
     report.navigationRounds = 1;
     for (let round = 1; round < rounds; round++) {
-      await page.goto(origin, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: /^(Count|Updated) 0$/ }).click();
-      await page.getByRole('button', { name: /^(Count|Updated) 1$/ }).waitFor();
-      await page.evaluate(() => { window.__http3NavigationSentinel = 'same-document'; });
+      await page.getByRole('link', { name: 'Home' }).click();
+      await page.getByRole('heading', { name: 'Next.js over HTTP/3' }).waitFor();
+      assert.equal(await page.evaluate(() => window.__http3NavigationSentinel), 'same-document');
+      const button = page.getByRole('button', { name: /^(Count|Updated) [0-9]+$/ });
+      const label = await button.innerText();
+      const [prefix, count] = label.split(' ');
+      await button.click();
+      await page.getByRole('button', { name: `${prefix} ${Number(count) + 1}`, exact: true }).waitFor();
       await page.getByRole('link', { name: 'About' }).click();
       await page.getByRole('heading', { name: 'Client navigation works' }).waitFor();
       await page.waitForLoadState('networkidle');
