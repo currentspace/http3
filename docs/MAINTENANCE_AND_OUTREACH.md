@@ -45,6 +45,28 @@ the published version and the versioned source link. Include any deployment
 constraint that changes the answer. Re-read the submitted comment for correct
 formatting, record its permalink, and check for an existing reply before a retry.
 
+1. Open the original permalink. For a PR, inspect the description, conversation,
+   **Files changed** and **Reviews**. For a Discussion, expand replies under
+   the original comment. Record the latest question, author, date and URL.
+2. Edit your existing comment when its install command, link or factual claim
+   has gone stale. Add a dated update so earlier replies retain their context.
+   A new reviewer question belongs in a reply to that reviewer. Update example
+   code on its existing PR branch and re-run its tests against npm.
+3. Draft the response below with the release number, an immutable example link
+   and the smallest test result that answers the question. Check a link in a
+   signed-out browser to confirm a reader can open it.
+4. The requested disposition for the 1.0.1 outreach is **draft**. For a future
+   authorized post, compare the thread again just before sending. Read back
+   its final body and save the permalink, date and test revision here.
+
+For example, these read-only commands show the current Fastify branch, review
+and conversation. GitHub returns review summaries and inline comments separately.
+
+```sh
+gh pr view 7172 --repo fastify/fastify --json state,headRefOid,reviews,comments
+gh api --paginate repos/fastify/fastify/pulls/7172/comments
+```
+
 | Thread | When a follow-up helps |
 | --- | --- |
 | [Fastify server factory](https://github.com/fastify/fastify/pull/7172#pullrequestreview-6086823889) | The reviewer invited an alternative alongside other examples. Update the existing branch, retain the built-in example first, run the example against the published package, and point the reviewer to the verified commit and tests. |
@@ -74,6 +96,14 @@ replace placeholders, and re-read the thread before deciding whether to post.
 > 24.24.0 and 26.15.0. The 8 MiB upload arrived intact over H2 and H3.
 > The example includes its own listener and localhost certificate setup.
 > [Link to the versioned Next example and matching test results.]
+
+**Next.js, if someone asks how to use this with a custom server**
+
+> I maintain the example. For a self-hosted app, start Next through the
+> example's custom server and expose TCP and UDP on the same port. Next still
+> handles the routes. The example's development command also handles the
+> HTTP/1.1 WebSocket upgrade for hot reload. [Link to the tested custom
+> server, development commands and deployment limits.]
 
 **Workers, if someone asks about the November compatibility flag**
 

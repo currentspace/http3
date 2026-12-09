@@ -76,6 +76,12 @@ def capture_inspector(root):
         status = 'Captured Safari window with Web Inspector Network tab selected. Review visible requests.'
     except (ValueError, subprocess.SubprocessError) as error:
         status = f'Inspector screenshot unavailable: {error}'
+        try:
+            window_id = run('osascript', '-l', 'JavaScript', 'scripts/safari/inspector.js', 'window')
+            if window_id.isdigit():
+                run('/usr/sbin/screencapture', '-x', '-l', window_id, root / 'safari-window-for-review.png')
+        except subprocess.SubprocessError as snapshot_error:
+            status += f'\nSafari window capture unavailable: {snapshot_error}'
     (root / 'inspector-status.txt').write_text(status + '\n')
     print(status)
 
@@ -112,6 +118,8 @@ def validate(root, expected):
             else:
                 raise RuntimeError('Existing runner Safari did not exit')
         run('sudo', '-n', '/usr/bin/safaridriver', '--enable')
+        # Show Safari's Develop menu for the optional Web Inspector capture.
+        run('defaults', 'write', 'com.apple.Safari', 'IncludeDevelopMenu', '-bool', 'true')
         driver = stack.enter_context(background(['/usr/bin/safaridriver', '--port', '4444'], root / 'safaridriver.log'))
         wait_for(driver_ready, driver, 'SafariDriver')
         info = webdriver('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'safari'}}})
@@ -126,30 +134,40 @@ def validate(root, expected):
         endpoint = (root / 'endpoint.txt').read_text()
         fingerprint = run('openssl', 'x509', '-in', ca, '-noout', '-sha1', '-fingerprint').split('=')[1].replace(':', '')
         (root / 'ca-sha256.txt').write_text(run('openssl', 'x509', '-in', ca, '-noout', '-sha256', '-fingerprint'))
-        run('sudo', '-n', 'security', 'add-trusted-cert', '-d', '-r', 'trustRoot', '-p', 'ssl', '-k', keychain, ca)
+        original = root.parent / 'safari-original-admin-trust.plist'
+        current = root.parent / 'safari-current-admin-trust.plist'
+
+        def export_trust(path):
+            exported = subprocess.run(['security', 'trust-settings-export', '-d', path],
+                                      capture_output=True, text=True, timeout=20)
+            if exported.returncode:
+                if 'no trust settings' not in (exported.stderr + exported.stdout).lower():
+                    raise RuntimeError(f'Cannot inspect runner trust settings: {exported.stderr}')
+                # Apple's security tool can create an empty external trust-settings document.
+                run('security', 'add-trusted-cert', '-o', path)
+            return plistlib.loads(path.read_bytes())['trustList']
+
+        baseline = export_trust(original)
+        if fingerprint in baseline:
+            raise RuntimeError('Temporary certificate fingerprint already exists')
 
         def remove_trust():
-            # Deleting the installed certificate can also remove its trust entry.
-            # Consult the actual admin trust settings before requesting its removal.
-            run('sudo', '-n', 'security', 'delete-certificate', '-Z', fingerprint, keychain)
-
-            def has_admin_trust():
-                settings = root.parent / 'safari-admin-trust.plist'
-                exported = subprocess.run(['security', 'trust-settings-export', '-d', settings],
-                                          capture_output=True, text=True, timeout=20)
-                if exported.returncode:
-                    if 'No Trust Settings' in exported.stderr or 'No Trust Settings' in exported.stdout:
-                        return False
-                    raise RuntimeError(f'Cannot inspect runner trust settings: {exported.stderr}')
-                return fingerprint in {key.upper() for key in plistlib.loads(settings.read_bytes())['trustList']}
-
-            if has_admin_trust():
-                run('sudo', '-n', 'security', 'remove-trusted-cert', '-d', ca)
-            if has_admin_trust() or fingerprint in run('security', 'find-certificate', '-a', '-Z', keychain):
-                raise RuntimeError('Temporary trust anchor remains in runner system keychain')
-            (root / 'trust-cleanup.txt').write_text('Removed temporary SSL trust and certificate.\n')
+            try:
+                entries = export_trust(current)
+                if entries != baseline:
+                    entries.pop(fingerprint, None)
+                    if entries != baseline:
+                        raise RuntimeError('Another certificate changed during this isolated runner job')
+                    run('sudo', '-n', 'security', 'trust-settings-import', '-d', original)
+            finally:
+                if fingerprint in run('security', 'find-certificate', '-a', '-Z', keychain):
+                    run('sudo', '-n', 'security', 'delete-certificate', '-Z', fingerprint, keychain)
+            if export_trust(current) != baseline or fingerprint in run('security', 'find-certificate', '-a', '-Z', keychain):
+                raise RuntimeError('Temporary SSL trust or certificate remains')
+            (root / 'trust-cleanup.txt').write_text('Verified original admin trust settings and deleted test certificate.\n')
 
         stack.callback(remove_trust)
+        run('sudo', '-n', 'security', 'add-trusted-cert', '-d', '-r', 'trustRoot', '-p', 'ssl', '-k', keychain, ca)
         for mode, expected_protocol in [('http2', '2'), ('http3-only', '3')]:
             body = root / f'curl-{mode}.json'
             receipt = run(curl, '--' + mode, '--cacert', ca, '--fail', '-sS', '--max-time', '20',

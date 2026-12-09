@@ -161,6 +161,7 @@ test('server session teardown does not send stream resets to a closed transport'
 const variants = process.env.HTTP3_WASM === '1'
   ? ['h2', 'native-h3', 'wasm-h3'] as const : ['h2', 'native-h3'] as const;
 type Variant = 'h2' | 'native-h3' | 'wasm-h3';
+const loopback = '127.0.0.1';
 
 async function fixture(
   t: TestContext, variant: Variant, handler: (stream: ServerHttp3Stream) => void,
@@ -184,7 +185,7 @@ async function fixture(
     if (headers[':path'] === '/probe') { stream.respond({ ':status': '200' }); stream.end('ok'); return; }
     handler(stream);
   });
-  const listening = once(server, 'listening'); server.listen(0, '::'); await listening;
+  const listening = once(server, 'listening'); server.listen(0, loopback); await listening;
   const origin = `https://localhost:${server.address()!.port}`;
   session = variant === 'h2' ? connectH2(origin, { rejectUnauthorized: false })
     : await connectAsync(origin, { rejectUnauthorized: false, runtimeMode, signal: t.signal, dnsLookup: options.dnsLookup });
@@ -224,14 +225,14 @@ test('lifecycle fixture cancellation during connection releases both listeners',
   await assert.rejects(connecting, { name: 'AbortError' });
   assert.equal(server.address(), null);
   assert.ok(port > 0);
-  const udp = createSocket('udp6');
+  const udp = createSocket('udp4');
   t.after(() => { udp.close(); });
   const udpListening = once(udp, 'listening');
-  udp.bind(port, '::'); await udpListening;
+  udp.bind(port, loopback); await udpListening;
   const tcp = createTcpServer();
   t.after(() => new Promise<void>(resolve => tcp.close(() => resolve())));
   const tcpListening = once(tcp, 'listening');
-  tcp.listen(port, '::'); await tcpListening;
+  tcp.listen(port, loopback); await tcpListening;
 });
 
 for (const variant of variants) {
