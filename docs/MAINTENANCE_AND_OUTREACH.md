@@ -53,16 +53,40 @@ formatting, record its permalink, and check for an existing reply before a retry
 | [webpack-dev-server](https://github.com/webpack/webpack-dev-server/pull/5785) | The maintainers closed the proposal. Revisit only on a new invitation or a relevant change to their stated standards direction. |
 | [Workers outbound UDP](https://github.com/cloudflare/workerd/discussions/4463#discussioncomment-17539241) | Check the compatibility date and API direction. Post a positive result once an outbound socket completes a verified handshake against a real peer. Record the runtime and endpoint used. |
 
-A Fastify response after qualification can read:
+### Draft replies for the 1.0.1 update
+
+These are drafts for the maintainer to review. Check the linked evidence,
+replace placeholders, and re-read the thread before deciding whether to post.
+
+**Fastify, in response to the reviewer**
 
 > Thanks for the direction on keeping the core example first. I maintain the
-> external transport and updated the optional example in this PR. I ran its
-> protocol tests against the published package on [Node versions and platform].
-> [Commit and test results.] Would this placement work alongside the other
-> server-factory examples?
+> external transport and updated the optional server-factory example in this PR.
+> The built-in example still comes first. I tested the published package on
+> Node 24.24.0 and 26.15.0 on macOS arm64, including H3, H2, HTTP/1.1 fallback,
+> cancellation and shutdown. [Link to the tested example commit.] Does this
+> placement work alongside the other server-factory examples?
 
-Replace bracketed details with verified results before posting. If a user
-reports a problem, first ask for their runtime mode, Node and package versions,
+**Next.js, if the streamed-upload question is still open**
+
+> I maintain the custom-server example linked above. We retested the same
+> streamed upload on Next 16.5.1 in development and production on Node
+> 24.24.0 and 26.15.0. The 8 MiB upload arrived intact over H2 and H3.
+> The example includes its own listener and localhost certificate setup.
+> [Link to the versioned Next example and matching test results.]
+
+**Workers, if someone asks about the November compatibility flag**
+
+> The new UDP ingress flag lets a Worker receive an incoming datagram flow
+> and reply to that peer. Our client still needs to choose an origin and send
+> the first QUIC packet. We exercised the WASM core on the December workerd
+> release using an in-memory transport. A real outbound handshake remains our
+> acceptance test. [Workers UDP ingress](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress)
+
+For webpack the maintainer has already explained their decision. Recheck the
+standards or invitation mentioned in the table before drafting a new reply.
+
+If a user reports a problem, first ask for their runtime mode, Node and package versions,
 OS/architecture and negotiated protocol. A minimal local reproduction with
 test certificates usually suffices. Keep production keys and private traffic
 out of the thread.
@@ -74,6 +98,26 @@ working integration, a sample, an unfinished adapter and a design mention.
 Compare its first relevant commit to the date of the outreach. A link, like,
 or download alone cannot attribute an installation to a comment. Record
 what can be verified and the date checked.
+
+### December 9, 2026 findings
+
+The npm root had **8,422 downloads** across the 60 completed UTC dates
+October 10–December 8, including 3,345 in the last 30 days and 976 in the
+last seven. The independent per-version weekly snapshot counted 48 for
+1.0.0, 378 for 0.9.2 and 359 for 0.8.5. CI, repeat installs and mirrors can
+all contribute. [Dated npm series](https://api.npmjs.org/downloads/range/2026-10-10:2026-12-08/@currentspace/http3)
+
+- A broker's sidecar imports the client, and an independent Express sample and
+  benchmark use the server. Both are public source-level adoption predating
+  our October outreach. [Broker sidecar](https://github.com/veltmanj/nextend-broker-platform/blob/015d987271449ce128e7c8810e44ec9106fff2d1/sidecar/src/server.mjs) · [Express example](https://github.com/wtasg/samples/blob/b169cfe8efbb333bf2429a6c302db7e70f9868d9/node-express-http3-example/server.js)
+- An October adapter probes for a top-level `request()` and always returns
+  an unsupported error. The README now demonstrates the actual public client
+  sequence, from `connectAsync()` through `session.requestAsync()` and cleanup.
+  Another project discussed the library in a design note. [Adapter source](https://github.com/erikwang2013/tools/blob/263c2b2f6201c7a8c1ebd61121a29a024291e1c4/agent/adapters/http3.js) · [Design note](https://github.com/kaetemi/switchboard_ts/blob/af6b417e7b2a590530bcefcddc5bfbd0ebb5b607/docs/notes/quic.md)
+- A Fastify maintainer invited an alternative example, and an independent
+  reader reacted positively on the Next upload thread. We found no public
+  report tying a deployment or an install to one of those comments. The
+  thread table above links the original feedback.
 
 For npm, query a completed UTC date range for the root package and compare
 with per-version downloads. Optional sidecars can download during the same

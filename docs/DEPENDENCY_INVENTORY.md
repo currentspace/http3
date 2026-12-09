@@ -56,6 +56,16 @@ First-party `@currentspace/http3-*` prebuilds stay synchronized with the root
 release; they are not upgraded independently. Transitive dependencies are
 refreshed through lockfile resolution and audited separately.
 
+## October 11–December 9 research and release decisions
+
+| Publication | Effect on this codebase |
+| --- | --- |
+| [Node.js security release, December 9](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) | The TCP fallback goes through Node's TLS and HTTP/2 implementations. CI and container images now use 24.24.0 and 26.15.0. Applications that install the npm library supply their own patched Node runtime. |
+| [quiche 0.30.1, November 10](https://github.com/cloudflare/quiche/releases/tag/0.30.1) | The release fixes stream FIN, cancellation and unread reset handling. Adopt the upstream implementation and its default 22,000 outstanding-packet limit. The remaining local patches are documented below. |
+| [Bun 1.4.5, November 19](https://bun.sh/blog/bun-v1.4.5) | Exercise a separately implemented HTTP/3 peer in CI. The test verifies certificates and sends a request in each client/server direction. |
+| [Cloudflare UDP ingress, November 26](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress) | Ingress sockets can reply to a peer. A Worker client still needs outbound UDP to initiate QUIC. Continue testing the WASM core in workerd with an in-memory transport. |
+| [WebTransport draft 17, November 2](https://datatracker.ietf.org/doc/draft-ietf-webtrans-http3/17/) | WebTransport requires extended CONNECT, settings and datagrams. The package currently exposes HTTP/3 and raw QUIC. Track WebTransport separately until its handshake and APIs are implemented and tested. |
+
 ## December 2026 Rust update
 
 Rust 1.100.1 and WASI SDK 34 build the production module and run the
@@ -68,6 +78,19 @@ backport until its next compatible release. [quiche patches](../vendor/quiche/PA
 The Cargo audit database at commit `94bf588e60c2b4779286058de56a44d65725d6ec`
 reported zero vulnerabilities, unmaintained packages or yanked resolutions.
 Cargo-deny passed advisory, ban, license and source checks.
+
+The five-minute native stress tests completed 724 QUIC streams and 659 HTTP/3
+requests on macOS arm64. A separate WASM client and server transferred 32 MiB
+over a UDP relay with 8 ms delay in each direction and 99 dropped datagrams.
+The response SHA-256 matched the source, and the next request succeeded on the
+same connection. The 128 MiB WASM transfer and the macOS allocator purge tests
+also passed.
+
+With the old mock transport set to 20% loss, both 1.0.0 and 1.0.1 dropped 9
+of the first 11 datagrams and reached the 30-second idle timeout. The mock
+now compares the full counter hash with the configured threshold. The same
+handshake completed with 7 drops in 30 sends, and all eight QUIC and HTTP/3
+packet-loss tests passed.
 
 ## December 2026 JavaScript update
 

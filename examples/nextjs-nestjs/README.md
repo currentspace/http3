@@ -20,21 +20,23 @@ npm run dev
 
 ## Run a source candidate from this repository
 
-Use Node 24+ on a supported native platform. From the repository root, install
-dependencies and build the library, then install its candidate tarball in the
-example. Pack the freshly built platform sidecar too; otherwise a same-version
-registry sidecar can hide native source changes. The local tarball override below tests this checkout, including before
-the next version is on npm. A tarball also avoids a package
-symlink outside Turbopack's example root.
+Use Node 24+ on a supported native platform. The example CI builds the library
+from source and packs the root and matching native sidecar. To reproduce it,
+start at the repository root. Install the committed example in a temporary
+directory, then replace its published transport with those two local tarballs.
+This keeps Turbopack's dependencies inside the example directory.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build
-mkdir -p /tmp/http3-candidate
-npm pack --ignore-scripts --pack-destination /tmp/http3-candidate
-node scripts/pack-host-native.mjs /tmp/http3-candidate
-cd examples/nextjs-nestjs
-npm install --include=optional --no-save --package-lock=false --ignore-scripts --no-audit --no-fund /tmp/http3-candidate/*.tgz
+candidate_dir=$(mktemp -d)
+mkdir "$candidate_dir/packages" "$candidate_dir/example"
+npm pack --ignore-scripts --pack-destination "$candidate_dir/packages"
+node scripts/pack-host-native.mjs "$candidate_dir/packages"
+git archive HEAD:examples/nextjs-nestjs | tar -x -C "$candidate_dir/example"
+cd "$candidate_dir/example"
+npm ci --include=optional --ignore-scripts --no-audit --no-fund
+npm install --include=optional --no-save --package-lock=false --ignore-scripts --no-audit --no-fund "$candidate_dir"/packages/*.tgz
 npm run certs
 npm run dev
 ```

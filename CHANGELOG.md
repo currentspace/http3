@@ -8,11 +8,17 @@
   outstanding-packet limit.
 - Rebuild the WASM core with Rust 1.100.1 and WASI SDK 34. Refresh serde_json,
   the native allocator, Node-API bridge and build dependencies.
+- Restore periodic jemalloc purging on macOS. Verify that a paused reader
+  receives a peer reset when the sender cancels before its FIN is acknowledged.
 - Update CI and container runtimes to Node 24.24.0 and 26.15.0, which include
   HTTP/2 and TLS security fixes. Applications that supply Node themselves
   should upgrade their runtime to a patched release on their supported line.
 - Refresh the published-package Next.js and NestJS examples and browser checks.
   Add two-way Bun HTTP/3 interoperability and an end-to-end client quickstart.
+
+Manual latest-stable Safari and Windows browser trust qualification remain
+open. The 1.0.1 release carries the maintainer-approved Safari limitation.
+Windows x64 package support uses the bundled WASM runtime.
 
 ## 1.0.0
 

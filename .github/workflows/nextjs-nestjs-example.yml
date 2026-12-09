@@ -71,8 +71,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/combined"
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/candidate"
           node scripts/pack-host-native.mjs "$RUNNER_TEMP/candidate"
-          cp -R examples/nextjs-nestjs/{src,web,scripts,package.json,tsconfig.json} "$RUNNER_TEMP/combined/"
+          git archive HEAD:examples/nextjs-nestjs | tar -x -C "$RUNNER_TEMP/combined"
           cd "$RUNNER_TEMP/combined"
+          npm ci --include=optional --ignore-scripts --no-audit --no-fund
           npm install --include=optional --no-save --package-lock=false --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/candidate/*.tgz
           npx playwright install --with-deps chromium
           npm run certs

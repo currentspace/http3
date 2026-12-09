@@ -11,7 +11,8 @@ Fast Refresh, and browser protocol verification.
 
 The [NestJS example](../examples/nestjs/README.md) uses Nest's `FastifyAdapter`
 with the same factory for controllers, JSON parsing, file streaming, and SSE.
-It runs on published 0.9.5 without a NestJS patch.
+The original fixture ran on version 0.9.5. The example README records its
+current published dependency and the Node versions exercised in CI.
 
 The [combined Next.js/NestJS example](../examples/nextjs-nestjs/README.md) uses
 Nest's `ExpressAdapter` and Next in one process on the same listener. It requires

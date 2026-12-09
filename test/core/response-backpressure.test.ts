@@ -32,7 +32,7 @@ for (const runtimeMode of modes) {
       cancelPeer = () => req.stream.close(0x010c);
       res.end('unread response');
     });
-    server.listen(0); await once(server, 'listening');
+    server.listen(0, '127.0.0.1'); await once(server, 'listening');
     t.after(async () => new Promise<void>(resolve => server.close(() => resolve())));
     const session = await connectAsync(`https://localhost:${server.address()!.port}`, { ca: tls.ca, runtimeMode });
     t.after(async () => session.close());
@@ -61,7 +61,7 @@ for (const runtimeMode of modes) {
         if (req.url === '/probe') { res.end('ok'); return; }
         void pipeline(source(), res).then(() => { finished = true; }, () => {});
       });
-      server.listen(0); await once(server, 'listening');
+      server.listen(0, '127.0.0.1'); await once(server, 'listening');
       t.after(async () => new Promise<void>(resolve => server.close(() => resolve())));
       const origin = `https://localhost:${server.address()!.port}`;
       const session = protocol === 'h2' ? connectH2(origin, { ca: tls.ca }) : await connectAsync(origin, { ca: tls.ca, runtimeMode });
@@ -98,7 +98,7 @@ for (const runtimeMode of modes) {
           void pipeline(source(), res).then(() => completed(), error => completed(error as Error));
         }
       });
-      server.listen(0); await once(server, 'listening');
+      server.listen(0, '127.0.0.1'); await once(server, 'listening');
       t.after(async () => new Promise<void>(resolve => server.close(() => resolve())));
       const session = await connectAsync(`https://localhost:${server.address()!.port}`, { ca: tls.ca, runtimeMode });
       t.after(async () => session.close());
@@ -121,7 +121,7 @@ for (const runtimeMode of modes) {
       res.writeHead(200, { 'content-type': 'text/event-stream' }); res.flushHeaders();
       res.once('close', cancelled);
     });
-    server.listen(0); await once(server, 'listening');
+    server.listen(0, '127.0.0.1'); await once(server, 'listening');
     t.after(async () => new Promise<void>(resolve => server.close(() => resolve())));
     const session = await connectAsync(`https://localhost:${server.address()!.port}`, { ca: tls.ca, runtimeMode });
     t.after(async () => session.close());

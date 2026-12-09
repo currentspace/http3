@@ -51,37 +51,39 @@ compiler fallback. See
 
 ## Quick server example
 
-```ts
-import { createSecureServer } from '@currentspace/http3';
+Save this as `server.mjs` and run `node server.mjs` from a directory where you
+installed the package. The example uses OpenSSL to generate loopback-only TLS
+credentials in `.certs`. It leaves the system trust store unchanged.
 
-const server = createSecureServer({
-  key: process.env.TLS_KEY_PEM,
-  cert: process.env.TLS_CERT_PEM,
-}, (stream, headers) => {
+```js
+import { createDevTls, createSecureServer } from '@currentspace/http3';
+
+const { key, cert } = createDevTls();
+const server = createSecureServer({ key, cert }, (stream, headers) => {
   stream.respond({ ':status': '200', 'content-type': 'text/plain' });
   stream.end(`hello ${String(headers[':path'] ?? '/')}`);
 });
-
-server.listen({ port: 443 }); // Dual-stack ::, all interfaces.
+server.listen(8443, '127.0.0.1');
 ```
 
 ## Quick client example
 
-This ES module sends a GET to the server above, reads the response, and closes
-the session even if the request fails. For local development, supply the CA that
-issued the server certificate.
+Save this as `client.mjs`. In another terminal, run `node client.mjs` from
+the same directory. It verifies the local certificate, prints `hello /`, and
+closes the session even if the request fails.
 
 ```js
 import { readFileSync } from 'node:fs';
 import { text } from 'node:stream/consumers';
 import { connectAsync } from '@currentspace/http3';
 
-const session = await connectAsync('localhost:443', {
+const session = await connectAsync('127.0.0.1:8443', {
+  servername: 'localhost',
   ca: readFileSync('.certs/ca.pem'),
 });
 try {
   const response = await session.requestAsync({
-    ':method': 'GET', ':scheme': 'https', ':authority': 'localhost', ':path': '/',
+    ':method': 'GET', ':scheme': 'https', ':authority': 'localhost:8443', ':path': '/',
   }, { endStream: true });
   console.log(await text(response));
 } finally {

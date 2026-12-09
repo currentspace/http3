@@ -4,6 +4,8 @@ import base64
 import contextlib
 import json
 import os
+import plistlib
+import signal
 from pathlib import Path
 import subprocess
 import sys
@@ -21,7 +23,7 @@ def webdriver(method, path, body=None):
     request = urllib.request.Request(url, method=method, headers={'Content-Type': 'application/json'},
                                      data=None if body is None else json.dumps(body).encode())
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
+        with urllib.request.urlopen(request, timeout=100 if path == '/session' else 45) as response:
             return json.load(response)['value']
     except urllib.error.HTTPError as error:
         message = error.read().decode()
@@ -93,6 +95,32 @@ def validate(root, expected):
     if version != expected:
         raise RuntimeError(f'Runner has Safari {version}; requested stable version {expected}')
     with contextlib.ExitStack() as stack:
+        # runner-images #15262 documents this native preflight on macos-26 ARM.
+        # Close only stable Safari processes owned by the disposable runner user.
+        safari = Path('/Applications/Safari.app/Contents/MacOS/Safari').resolve()
+        matches = subprocess.run(['pgrep', '-U', str(os.getuid()), '-x', 'Safari'], capture_output=True, text=True)
+        if matches.returncode not in (0, 1):
+            raise RuntimeError('Could not check runner Safari processes')
+        for pid in matches.stdout.split():
+            if Path(run('ps', '-ww', '-p', pid, '-o', 'comm=')).resolve() != safari:
+                raise RuntimeError('Unexpected Safari executable')
+            os.kill(int(pid), signal.SIGTERM)
+            for _ in range(50):
+                if subprocess.run(['ps', '-p', pid], stdout=subprocess.DEVNULL).returncode != 0:
+                    break
+                time.sleep(0.1)
+            else:
+                raise RuntimeError('Existing runner Safari did not exit')
+        run('sudo', '-n', '/usr/bin/safaridriver', '--enable')
+        driver = stack.enter_context(background(['/usr/bin/safaridriver', '--port', '4444'], root / 'safaridriver.log'))
+        wait_for(driver_ready, driver, 'SafariDriver')
+        info = webdriver('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'safari'}}})
+        session = '/session/' + info['sessionId']
+        stack.callback(webdriver, 'DELETE', session)
+        capabilities = info['capabilities']
+        (root / 'capabilities.json').write_text(json.dumps(capabilities, indent=2))
+        if capabilities.get('acceptInsecureCerts', False):
+            raise RuntimeError('Safari unexpectedly accepts untrusted certificates')
         server = stack.enter_context(background(['node', 'scripts/safari/fixture.cjs', str(root)], root / 'server.log'))
         wait_for(lambda: (root / 'endpoint.txt').exists(), server, 'Loopback server')
         endpoint = (root / 'endpoint.txt').read_text()
@@ -101,11 +129,23 @@ def validate(root, expected):
         run('sudo', '-n', 'security', 'add-trusted-cert', '-d', '-r', 'trustRoot', '-p', 'ssl', '-k', keychain, ca)
 
         def remove_trust():
-            try:
+            # Deleting the installed certificate can also remove its trust entry.
+            # Consult the actual admin trust settings before requesting its removal.
+            run('sudo', '-n', 'security', 'delete-certificate', '-Z', fingerprint, keychain)
+
+            def has_admin_trust():
+                settings = root.parent / 'safari-admin-trust.plist'
+                exported = subprocess.run(['security', 'trust-settings-export', '-d', settings],
+                                          capture_output=True, text=True, timeout=20)
+                if exported.returncode:
+                    if 'No Trust Settings' in exported.stderr or 'No Trust Settings' in exported.stdout:
+                        return False
+                    raise RuntimeError(f'Cannot inspect runner trust settings: {exported.stderr}')
+                return fingerprint in {key.upper() for key in plistlib.loads(settings.read_bytes())['trustList']}
+
+            if has_admin_trust():
                 run('sudo', '-n', 'security', 'remove-trusted-cert', '-d', ca)
-            finally:
-                run('sudo', '-n', 'security', 'delete-certificate', '-Z', fingerprint, keychain)
-            if fingerprint in run('security', 'find-certificate', '-a', '-Z', keychain):
+            if has_admin_trust() or fingerprint in run('security', 'find-certificate', '-a', '-Z', keychain):
                 raise RuntimeError('Temporary trust anchor remains in runner system keychain')
             (root / 'trust-cleanup.txt').write_text('Removed temporary SSL trust and certificate.\n')
 
@@ -117,14 +157,6 @@ def validate(root, expected):
                           endpoint + '/ping?token=curl')
             if receipt != expected_protocol or json.loads(body.read_text()) != {'token': 'curl'}:
                 raise RuntimeError(f'Unexpected {mode} response: protocol {receipt}, body {body.read_text()}')
-        run('sudo', '-n', '/usr/bin/safaridriver', '--enable')
-        driver = stack.enter_context(background(['/usr/bin/safaridriver', '--port', '4444'], root / 'safaridriver.log'))
-        wait_for(driver_ready, driver, 'SafariDriver')
-        info = webdriver('POST', '/session', {'capabilities': {'alwaysMatch': {
-            'browserName': 'safari', 'acceptInsecureCerts': False, 'safari:automaticInspection': True}}})
-        session = '/session/' + info['sessionId']
-        stack.callback(webdriver, 'DELETE', session)
-        (root / 'capabilities.json').write_text(json.dumps(info['capabilities'], indent=2))
         previous = None
         for phase in ['initial', 'reload']:
             if phase == 'initial':

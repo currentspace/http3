@@ -87,11 +87,11 @@ impl PacketLossConfig {
         if pct >= 100 {
             return true;
         }
-        // Fast counter-based pseudo-random: hash the counter to get
-        // a value in [0, 100). Drop if < drop_pct.
+        // Compare against a fraction of the full hash range. Its low bits are
+        // correlated across consecutive packets, including the handshake.
         let c = self.counter.fetch_add(1, Ordering::Relaxed);
         let hash = c.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
-        (hash % 100) < u64::from(pct)
+        hash < (u64::MAX / 100) * u64::from(pct)
     }
 
     /// Record a send attempt.

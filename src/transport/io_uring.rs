@@ -1998,6 +1998,24 @@ mod inner {
     mod tests {
         use super::*;
 
+        // Other threads can mmap a just-released address before mincore inspects it.
+        // Run address observations in a test process with no other concurrent tests.
+        fn with_isolated_address_space(check: impl FnOnce()) {
+            let current = std::thread::current();
+            let name = current.name().expect("named Rust test thread");
+            const MARKER: &str = "HTTP3_ISOLATED_MAPPING_TEST";
+            if std::env::var(MARKER).as_deref() == Ok(name) {
+                check();
+                return;
+            }
+            let child = std::process::Command::new(std::env::current_exe().expect("test binary"))
+                .args(["--exact", name, "--test-threads=1"])
+                .env(MARKER, name)
+                .status()
+                .expect("start isolated mapping test");
+            assert!(child.success(), "isolated mapping test failed: {child}");
+        }
+
         fn assert_unmapped(address: u64) {
             let mut resident = 0_u8;
             // SAFETY: mincore only inspects the mapping; it does not dereference
@@ -2013,9 +2031,10 @@ mod inner {
 
         #[test]
         fn missing_required_buffer_ring_is_typed_and_releases_mapping() {
-            let _serial = test_lock()
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
+            with_isolated_address_space(check_required_buffer_ring_mapping);
+        }
+
+        fn check_required_buffer_ring_mapping() {
             let mut address = 0;
             let result = RxBufferRing::with_registration(|ptr, entries, group| {
                 address = ptr;
@@ -2041,9 +2060,10 @@ mod inner {
 
         #[test]
         fn rejected_optional_buffer_ring_releases_mapping() {
-            let _serial = test_lock()
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
+            with_isolated_address_space(check_optional_buffer_ring_mapping);
+        }
+
+        fn check_optional_buffer_ring_mapping() {
             let mut address = 0;
             let result = TxBufRing::with_registration(
                 "127.0.0.1:4433".parse().expect("valid socket address"),

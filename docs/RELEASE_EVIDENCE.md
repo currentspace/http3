@@ -3,6 +3,22 @@
 `CHANGELOG.md` supplies public release notes. This ledger records validation
 and remaining qualification work for each release candidate.
 
+## 1.0.1
+
+- Rebuilt the native and WASM transports with quiche 0.30.1. On macOS arm64
+  the rebuilt candidate passed all 610 Node 24.24.0 integration tests, 67 FFI
+  tests, the 13 concurrency tests and the load smoke test. Installed tarballs
+  passed H2, H3, raw QUIC, CLI/exports and TypeScript consumer checks on
+  both Node 24.24.0 and 26.15.0 with and without the native sidecar.
+- Bun 1.4.5 and the candidate exchanged HTTP/3 requests in both client/server
+  directions with certificate verification. The application-level impaired
+  UDP check transferred a 32 MiB body with a matching digest and reused the
+  connection for a further request.
+- The maintainer approved carrying forward the manual latest-stable Safari
+  limitation for this patch. The development Mac runs Safari 27.3 on a
+  prerelease system. Manual Safari and Windows browser trust remain open.
+  [Browser qualification procedure](./SAFARI_VALIDATION_RUNBOOK.md)
+
 ## 1.0.0
 
 - Published the root and all six native sidecars to npm as `1.0.0` from
