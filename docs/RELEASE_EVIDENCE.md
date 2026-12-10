@@ -5,6 +5,35 @@ and remaining qualification work for each release candidate.
 
 ## 1.0.1
 
+- npm published the root and all six native packages from commit
+  `88c77b1b0e77c4133d0f1c8d792da5cb760625db`. The annotated tag
+  `v1.0.1` resolves to that commit. All seven `latest` tags moved to 1.0.1.
+  Every other prepublication tag matched its recorded value.
+  [Publishing run](https://github.com/currentspace/http3/actions/runs/48437964646) · [GitHub release](https://github.com/currentspace/http3/releases/tag/v1.0.1)
+- Every tarball passed SHA-512 integrity and SHA-1 checks. The six native
+  binaries and bundled WASM matched the actual publishing artifacts. npm
+  verified all seven signatures and their provenance. The public evidence
+  file has SHA-256 `bfc6467a14ab476396df78c2d3d054d0a4ee4f3750538a7db19c6cae5b2e3c7c`.
+  [Release evidence JSON](https://github.com/currentspace/http3/releases/download/v1.0.1/release-evidence.json)
+- Three canonical tarball URLs initially returned 404 after npm accepted
+  publication. The first clean-registry run passed 23 jobs and failed the six
+  native cells for both macOS architectures and Linux x64 musl. All seven
+  canonical downloads verified by 01:01:05 UTC on December 10. A new full run
+  passed the validator and all 28 consumer cells. Its 12 native and 16 WASM
+  installs matched the registry packages file by file.
+  [Initial registry run](https://github.com/currentspace/http3/actions/runs/48444204081) · [Verified registry matrix](https://github.com/currentspace/http3/actions/runs/48444857402)
+- The versioned dry run and publishing run each passed 30 jobs. The candidate
+  Distribution workflow needed one retry of the Intel macOS Node 26 job after
+  its first build hit the 30-minute limit. All ten Verify jobs passed.
+  [Dry run](https://github.com/currentspace/http3/actions/runs/48430621232) · [Distribution retry](https://github.com/currentspace/http3/actions/runs/48430633050/attempts/2) · [Verify](https://github.com/currentspace/http3/actions/runs/48430633137)
+- Six fresh standalone framework installs selected the published macOS arm64
+  package. All 16 Next and combined-app Chromium checks verified an 8 MiB
+  upload over H2 or H3 in development or production. Standalone Nest passed
+  28 API tests per Node version, and the combined app passed 29 tests in each
+  of four Node/build-mode combinations. Both Node versions also ran the
+  README server and client and returned `hello /`. The external Fastify
+  example passed all ten protocol tests on each Node version.
+  [Pinned framework examples](https://github.com/currentspace/http3/tree/e148be6190ce61891c23a41356389b76615ef17d/examples) · [Updated Fastify example](https://github.com/brianathere/fastify/commit/e692f04f3c41eb00c738f6c7e6887a4ea5c81d5d)
 - Rebuilt the native and WASM transports with quiche 0.30.1. On macOS arm64
   all 610 integration tests and 67 FFI tests passed on Node 24.24.0 and
   26.15.0. Node 24 passed the 13 concurrency tests and the load smoke test.
@@ -22,8 +51,13 @@ and remaining qualification work for each release candidate.
   IPv6 listener suites passed all ten checks.
 - The maintainer approved carrying forward the manual latest-stable Safari
   limitation for this patch. The development Mac runs Safari 27.3 on a
-  prerelease system. Manual Safari and Windows browser trust remain open.
-  [Browser qualification procedure](./SAFARI_VALIDATION_RUNBOOK.md)
+  prerelease system. On a disposable macOS 26.7.3 runner, real Safari 27.2
+  passed trusted fetch, EventSource reconnect and reload. The application
+  requests used H2. Safari requested a favicon over H3, and curl verified
+  both H2 and H3. The runner could not capture the Web Inspector Network tab
+  or finish restoring its administrative trust settings. Manual Safari and
+  Windows browser trust qualification remain open.
+  [Safari run](https://github.com/currentspace/http3/actions/runs/48430632799) · [Browser qualification procedure](./SAFARI_VALIDATION_RUNBOOK.md)
 
 ## 1.0.0
 

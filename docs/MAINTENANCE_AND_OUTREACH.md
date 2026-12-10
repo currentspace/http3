@@ -36,6 +36,16 @@
    and run links. An interrupted publish may have uploaded some packages;
    inspect each registry version before retrying. [Release runbook](./RELEASE_RUNBOOK.md)
 
+After npm accepts the uploads, fetch each exact version's `dist.tarball` URL
+and compare the bytes to `dist.integrity` before dispatching registry tests.
+During the 1.0.1 rollout several canonical URLs returned HTTP 404 after the
+version metadata and `latest` tags were visible. npm can finish a normal
+install while omitting the unavailable optional native package. Record the
+affected URL and time, retry the read, and repeat the clean install with a
+fresh cache once the byte check passes. Verify the selected runtime as well
+as the response body. A temporary tarball 404 after publication calls for
+registry verification before any further upload.
+
 ## Decide whether a public reply helps
 
 Read the thread again on the day of the reply, including reviews, the original
@@ -77,33 +87,36 @@ gh api --paginate repos/fastify/fastify/pulls/7172/comments
 
 ### Draft replies for the 1.0.1 update
 
-These are drafts for the maintainer to review. Check the linked evidence,
-replace placeholders, and re-read the thread before deciding whether to post.
+These drafts reflect the published 1.0.1 release. Re-read each thread before
+deciding whether to post. The existing Fastify example PR was updated on
+December 9, 2026. Its reviewer reply and the discussion replies remain drafts.
 
 **Fastify, in response to the reviewer**
 
-> Thanks for the direction on keeping the core example first. I maintain the
-> external transport and updated the optional server-factory example in this PR.
-> The built-in example still comes first. I tested the published package on
-> Node 24.24.0 and 26.15.0 on macOS arm64, including H3, H2, HTTP/1.1 fallback,
-> cancellation and shutdown. [Link to the tested example commit.] Does this
-> placement work alongside the other server-factory examples?
+> I updated the PR to keep the core server factory first and show HTTP/3 as an
+> optional alternative. I maintain the external transport. All ten example
+> tests passed against the published 1.0.1 package on macOS arm64, on Node
+> 24.24.0 and 26.15.0. They include H3, H2, HTTP/1.1 fallback, cancellation and
+> shutdown. Does this placement work alongside the other examples?
+> [Tested example commit](https://github.com/brianathere/fastify/commit/e692f04f3c41eb00c738f6c7e6887a4ea5c81d5d)
 
 **Next.js, if the streamed-upload question is still open**
 
 > I maintain the custom-server example linked above. We retested the same
 > streamed upload on Next 16.5.1 in development and production on Node
 > 24.24.0 and 26.15.0. The 8 MiB upload arrived intact over H2 and H3.
-> The example includes its own listener and localhost certificate setup.
-> [Link to the versioned Next example and matching test results.]
+> The server confirmed the first chunk before the upload finished, and the
+> final digest matched. The example includes its own listener and localhost
+> certificate setup. [Tested 1.0.1 example and results](https://github.com/currentspace/http3/tree/e148be6190ce61891c23a41356389b76615ef17d/examples/nextjs)
 
 **Next.js, if someone asks how to use this with a custom server**
 
 > I maintain the example. For a self-hosted app, start Next through the
 > example's custom server and expose TCP and UDP on the same port. Next still
 > handles the routes. The example's development command also handles the
-> HTTP/1.1 WebSocket upgrade for hot reload. [Link to the tested custom
-> server, development commands and deployment limits.]
+> HTTP/1.1 WebSocket upgrade for hot reload. Next's standalone output uses
+> its own server and cannot be combined with this setup.
+> [Custom server, development commands and deployment limits](https://github.com/currentspace/http3/tree/e148be6190ce61891c23a41356389b76615ef17d/examples/nextjs)
 
 **Workers, if someone asks about the November compatibility flag**
 
