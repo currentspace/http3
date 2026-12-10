@@ -164,7 +164,7 @@ function distrustSystemMacCertificate(trust: SystemKeychainTrust): void {
   });
   if (rejected.error) throw rejected.error;
   assert.ok(typeof rejected.status === 'number' && rejected.status !== 0, 'macOS still accepts the test leaf and CA');
-  assert.match(rejected.stdout + rejected.stderr, /CSSMERR_TP_(?:NOT_TRUSTED|TRUST_SETTING_DENY)|explicitly (?:distrusted|denied)|trust setting for this policy was set to deny/i);
+  assert.match(rejected.stdout + rejected.stderr, /CSSMERR_TP_(?:NOT_TRUSTED|TRUST_SETTING_DENY)|^SecTrustEvaluate result: kSecTrustResultDeny$|explicitly (?:distrusted|denied)|trust setting for this policy was set to deny/im);
 }
 
 function installSystemMacTrust(caPath: string, tempDir: string): SystemKeychainTrust {
