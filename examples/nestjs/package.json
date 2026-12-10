@@ -10,7 +10,7 @@
     "test": "npm run build && node --test --test-timeout=30000 scripts/smoke.test.mjs"
   },
   "dependencies": {
-    "@currentspace/http3": "1.0.0",
+    "@currentspace/http3": "1.0.1",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-fastify": "12.6.3",

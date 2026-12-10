@@ -5,7 +5,7 @@ The shared listener serves HTTP/3 over UDP and HTTP/2 or HTTP/1.1 over TCP at
 `https://localhost:3443`. It does not start a second backend listener or proxy
 process. Nest allocates its usual internal server object, but never binds it.
 
-This example installs **`@currentspace/http3@1.0.0`** and uses its Express
+This example installs **`@currentspace/http3@1.0.1`** and uses its Express
 handler and support for split Cookie headers.
 
 ## Run with the released package
@@ -115,9 +115,9 @@ do not establish public certificate trust or qualify other browsers. The pinned
 Chromium 159 test build also avoids the older Chromium RSC issue documented in
 the [standalone Next example](../nextjs/README.md).
 
-On December 9, 2026 the published 1.0.0 package passed the eight macOS arm64
-browser combinations across Node 24.24.0 and 26.15.0, Chromium 159.0.8154.6,
-development and production builds, and H2 and H3. The protocol suite passed
+In December 2026 the published 1.0.0 and 1.0.1 packages each passed the eight
+macOS arm64 browser combinations across Node 24.24.0 and 26.15.0, Chromium
+159.0.8154.6, development and production builds, and H2 and H3. The protocol suite passed
 29 checks per Node version and build mode, including split Cookie fields,
 cancellation, and all three HTTP versions.
 

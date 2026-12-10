@@ -285,8 +285,8 @@ importers:
   examples/nestjs:
     dependencies:
       '@currentspace/http3':
-        specifier: 1.0.0
-        version: 1.0.0
+        specifier: 1.0.1
+        version: link:../..
       '@nestjs/common':
         specifier: 12.6.3
         version: 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
@@ -316,8 +316,8 @@ importers:
   examples/nextjs:
     dependencies:
       '@currentspace/http3':
-        specifier: 1.0.0
-        version: 1.0.0
+        specifier: 1.0.1
+        version: link:../..
       next:
         specifier: 16.5.1
         version: 16.5.1(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -335,8 +335,8 @@ importers:
   examples/nextjs-nestjs:
     dependencies:
       '@currentspace/http3':
-        specifier: 1.0.0
-        version: 1.0.0
+        specifier: 1.0.1
+        version: link:../..
       '@nestjs/common':
         specifier: 12.6.3
         version: 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
@@ -495,11 +495,6 @@ packages:
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
-
-  '@currentspace/http3@1.0.0':
-    resolution: {integrity: sha512-ZRDOcOG8kAz50yhq9Qh5xtk6LtW1xStDKItjjb2MQQT0wXnzN3kENIHpad+Ezoq5aHC33SuicYWAiaPJtSI1ZQ==}
-    engines: {node: '>=24.0.0'}
-    hasBin: true
 
   '@emnapi/core@2.0.0-beta.3':
     resolution: {integrity: sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg==}
@@ -3450,8 +3445,6 @@ snapshots:
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
-
-  '@currentspace/http3@1.0.0': {}
 
   '@emnapi/core@2.0.0-beta.3':
     dependencies:

@@ -5,7 +5,7 @@ A local Next.js App Router application using the experimental
 HTTP/2 or HTTP/1.1 over TLS/TCP on the same port. Next's Fast Refresh WebSocket
 uses the HTTP/1.1 upgrade bridge; page, asset, API, and RSC traffic can use HTTP/3.
 
-This example uses the published `@currentspace/http3@1.0.0`. No patch to Next.js
+This example uses the published `@currentspace/http3@1.0.1`. No patch to Next.js
 is required. Next and React are dependencies of this example only.
 
 ## Run locally
@@ -86,10 +86,11 @@ and verify `h2` or `h3` in DevTools. It provides these protocols directly withou
 Nginx. This addresses the scenarios in Next.js discussions
 [#19653](https://github.com/vercel/next.js/discussions/19653) and
 [#85001](https://github.com/vercel/next.js/discussions/85001), as tested on Node
-24/26 in the original October fixture. On December 9, 2026, Next 16.5.1 and
-published `@currentspace/http3@1.0.0` passed all eight development and production
-H2/H3 browser combinations on macOS arm64, using Node 24.24.0 and 26.15.0 with
-Chromium 159.0.8154.6. Each run checked streamed uploads and ten client navigations.
+24/26 in the original October fixture. In December 2026 we tested the published
+1.0.0 and 1.0.1 transport packages with Next 16.5.1 on macOS arm64. Each
+release passed all eight combinations of Node 24.24.0 or 26.15.0, H2 or H3,
+and development or production. Chromium 159.0.8154.6 verified streamed
+uploads and ten client navigations in each run.
 
 ## Verify the protocol
 
@@ -157,7 +158,7 @@ Next's cache policy to make the tests pass. Playwright is a development dependen
 
 ## Use with an existing Next.js app
 
-1. Install `@currentspace/http3@^1.0.0` in your app.
+1. Install `@currentspace/http3@^1.0.1` in your app.
 2. Copy `server.cjs` to the app root and supply TLS certificate paths.
 3. Use `node server.cjs` for development and
    `NODE_ENV=production node server.cjs` after `next build` for the built app.

@@ -5,7 +5,7 @@ Run a NestJS application through `FastifyAdapter` and the experimental
 use TLS/TCP on the same port. No reverse proxy or NestJS patch is required.
 
 This example uses NestJS 12.6.3, Fastify 5.12.8, and the published
-`@currentspace/http3@1.0.0`. It requires Node 24+ and a supported native platform:
+`@currentspace/http3@1.0.1`. It requires Node 24+ and a supported native platform:
 macOS or Linux on x64 or arm64, with glibc or musl on Linux.
 
 ## Run
@@ -79,8 +79,10 @@ body handling, parameter validation, error responses, declared body limits,
 CORS, file bytes/HEAD, SSE before EOF, stream cancellation, and shutdown.
 The H3 client explicitly selects `portable`, matching the server.
 
-These are API tests, not browser negotiation tests or a qualification of all
-Nest plugins. CI runs the example against the published package on Node 24/26.
+The published 1.0.1 fixture passed all 28 API checks on macOS arm64 with
+Node 24.24.0 and 26.15.0. The example CI exercises the published dependency
+on both Node versions. Browser negotiation and individual Nest plugins require
+separate qualification.
 
 ## Limitations
 
