@@ -84,8 +84,10 @@ Cookie into several H3 fields. The Node facade combines them with `; ` before
 either framework sees them; `rawHeaders` retains the original fields.
 Separate `Set-Cookie` response fields remain separate.
 
-One bootstrap owns shutdown: stop accepting requests and drain the listener,
-then close both frameworks. All responses carry the process ID for verification.
+On SIGINT or SIGTERM, the example gives the listener two seconds to drain,
+then closes both frameworks within a five-second overall deadline. The
+protocol test sends SIGTERM during an upload and checks that both frameworks
+close. All responses carry the process ID for verification.
 
 ## Verify
 

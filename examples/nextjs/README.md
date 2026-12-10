@@ -134,6 +134,11 @@ to read the body. The smoke harness enables `HTTP3_SMOKE_UPLOAD_PROGRESS=1` for
 that observation; ordinary example runs do not emit those test markers. These
 checks run in the example CI's H2/H3 and development/built-app matrix.
 
+Set `HTTP3_TEST_REPORT=./uploads.json` to save the result. The
+`uploadProtocols` array records Chromium's protocol for each of the four
+`POST /api/upload` responses in upload order. The test requires all four to
+match the selected protocol. [Use this check in your own browser tests](../testing/README.md#test-a-browser-upload-or-vite-hot-update-with-playwright).
+
 For the local H3 test, Chromium receives a certificate public-key pin exception
 and `--origin-to-force-quic-on=localhost:1`. Port **1 is unused**: that flag permits
 a local root for the hostname while only forcing transport for port 1. The app

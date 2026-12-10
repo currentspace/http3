@@ -2,6 +2,7 @@
 
 ## Start Here
 
+- [Test an app or SDK over HTTP/3](../examples/testing/README.md) with Playwright, Hurl, GitHub Actions, or iOS Simulator.
 - API contract: [API_CONTRACT.md](./API_CONTRACT.md)
 - Configuration options: [CONFIGURATION_OPTIONS.md](./CONFIGURATION_OPTIONS.md)
 - Runtime modes: [RUNTIME_MODES.md](./RUNTIME_MODES.md)

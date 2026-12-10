@@ -81,3 +81,7 @@ check the actual protocol reported for the page, its entry module, and the
 hot-updated module. They exercise H3 discovery and an H2 control with QUIC
 disabled. Both must receive a Vite WebSocket message and apply an edit without
 reloading the document. Test edits happen in a temporary copy of the app.
+
+For a streamed file upload, use the [Next.js Playwright example](../nextjs/README.md#streaming-file-uploads).
+For SDK and staging checks that can run without a browser, see
+[Test an app or SDK over HTTP/3](../testing/README.md).

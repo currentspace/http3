@@ -270,4 +270,8 @@ Signal-triggered calls drain, run `onClose`, and exit (0 on success, 1 on failur
 or deadline). Set `exit: false` to retain process ownership. `dispose()` removes
 this helper's signal handlers. The deadline includes application cleanup; it is
 best-effort transport draining, not a delivery acknowledgement. Register one
-controller for a shared listener. The combined Next/Nest example uses this API.
+controller for a shared listener. In 1.0.1 the helper applies its deadline to
+the listener drain as well. To reserve time for framework cleanup after a
+forced drain, call `server.close()` with a shorter `shutdownTimeoutMs` set
+when constructing the listener and own the overall deadline in your signal
+handler. See the [combined Next/Nest example](../examples/nextjs-nestjs/src/main.ts).

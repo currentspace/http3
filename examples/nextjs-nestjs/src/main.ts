@@ -52,14 +52,33 @@ const nest = await NestFactory.create<NestExpressApplication>(AppModule, new Exp
 });
 nest.setGlobalPrefix('bff');
 
-const shutdown = server.closeOnSignals({ timeoutMs: 5000, onClose: async () => {
-  await Promise.all([nest.close(), web.close()]);
-  console.log('Closed both applications');
-} });
+let stopping = false;
+async function stop() {
+  if (stopping) return;
+  stopping = true;
+  // Allow the listener's 2s drain to finish before the overall 5s deadline.
+  const deadline = setTimeout(() => {
+    console.error('Shutdown exceeded 5000ms');
+    process.exit(1);
+  }, 5000);
+  try {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    await Promise.all([nest.close(), web.close()]);
+    console.log('Closed both applications');
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    clearTimeout(deadline);
+    process.exit();
+  }
+}
 function fail(error: unknown) {
   console.error(error);
-  void shutdown.close().then(() => process.exit(1), shutdownError => { console.error(shutdownError); process.exit(1); });
+  process.exitCode = 1;
+  void stop();
 }
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void stop());
 server.on('error', fail);
 try {
   await nest.init();

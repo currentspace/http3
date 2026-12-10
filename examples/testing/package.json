@@ -1,0 +1,11 @@
+{
+  "name": "http3-testing-example",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server.mjs",
+    "start:h2": "node server.mjs --h2-only"
+  },
+  "dependencies": { "@currentspace/http3": "1.0.1" }
+}

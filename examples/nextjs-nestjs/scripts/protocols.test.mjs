@@ -147,5 +147,17 @@ test('combined Next/Nest/Express protocols', { timeout: 60000 }, async t => {
     });
   }
 
-  await server.stop();
+  await t.test('SIGTERM closes both frameworks with an upload still in progress', async () => {
+    const session = connectH2(`https://127.0.0.1:${port}`, { ca, servername: 'localhost' });
+    try {
+      const upload = session.request({ ':method': 'POST', ':path': '/bff/upload',
+        'content-type': 'application/octet-stream', 'x-upload-id': 'shutdown' });
+      upload.write('abc');
+      assert.equal(await server.prefix('shutdown'), 3);
+      // Withhold the rest of the body while the server drains and closes.
+      await server.stop();
+    } finally {
+      session.destroy();
+    }
+  });
 });
