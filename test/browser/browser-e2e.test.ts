@@ -1,6 +1,6 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -52,6 +52,7 @@ interface SystemKeychainTrust {
   readonly mode: 'system-keychain';
   readonly caPath: string;
   readonly sha1Fingerprint: string;
+  readonly leafPath: string;
 }
 
 interface LinuxCaCertificatesTrust {
@@ -129,10 +130,56 @@ function certificateSha1Fingerprint(caPath: string): string {
   return match[1].replaceAll(':', '').toUpperCase();
 }
 
-function installSystemMacTrust(caPath: string): SystemKeychainTrust {
+function hasSystemCertificate(fingerprint: string): boolean {
+  return run('security', ['find-certificate', '-a', '-Z', SYSTEM_KEYCHAIN_PATH]).includes(fingerprint);
+}
+
+function hasAdminTrustSetting(fingerprint: string, tempDir: string): boolean {
+  const path = join(tempDir, 'admin-trust.plist');
+  try {
+    const result = spawnSync('security', ['trust-settings-export', '-d', path], {
+      encoding: 'utf8', timeout: 15_000, env: { ...process.env, LC_ALL: 'C' },
+    });
+    if (result.error) throw result.error;
+    if (result.status !== 0 && /no trust settings/i.test(result.stdout + result.stderr)) return false;
+    assert.strictEqual(result.status, 0, result.stderr);
+    return run('plutil', ['-convert', 'xml1', '-o', '-', path]).includes('<key>' + fingerprint + '</key>');
+  } finally {
+    rmSync(path, { force: true });
+  }
+}
+
+function verifyMacLeafArgs(trust: SystemKeychainTrust): string[] {
+  return ['verify-cert', '-L', '-p', 'ssl', '-n', BROWSER_TEST_HOST, '-c', trust.leafPath, '-c', trust.caPath];
+}
+
+function distrustSystemMacCertificate(trust: SystemKeychainTrust): void {
+  // Headless macOS can block indefinitely in remove-trusted-cert -d. Explicit
+  // deny affects only this CA, even if its bytes are later supplied by a peer.
+  runSudoSecurity(['add-trusted-cert', '-d', '-r', 'deny', '-k', SYSTEM_KEYCHAIN_PATH, trust.caPath]);
+  runSudoSecurity(['delete-certificate', '-Z', trust.sha1Fingerprint, SYSTEM_KEYCHAIN_PATH]);
+  assert.ok(!hasSystemCertificate(trust.sha1Fingerprint), 'test CA still present in the system keychain');
+  const rejected = spawnSync('security', verifyMacLeafArgs(trust), {
+    encoding: 'utf8', timeout: 15_000, env: { ...process.env, LC_ALL: 'C' },
+  });
+  if (rejected.error) throw rejected.error;
+  assert.ok(typeof rejected.status === 'number' && rejected.status !== 0, 'macOS still accepts the test leaf and CA');
+  assert.match(rejected.stdout + rejected.stderr, /CSSMERR_TP_(?:NOT_TRUSTED|TRUST_SETTING_DENY)|explicitly (?:distrusted|denied)|trust setting for this policy was set to deny/i);
+}
+
+function installSystemMacTrust(caPath: string, tempDir: string): SystemKeychainTrust {
   const sha1Fingerprint = certificateSha1Fingerprint(caPath);
-  runSudoSecurity(['add-trusted-cert', '-d', '-r', 'trustRoot', '-k', SYSTEM_KEYCHAIN_PATH, caPath]);
-  return { mode: 'system-keychain', caPath, sha1Fingerprint };
+  assert.ok(!hasSystemCertificate(sha1Fingerprint) && !hasAdminTrustSetting(sha1Fingerprint, tempDir),
+    'the test CA already has a system keychain or admin trust entry');
+  const trust: SystemKeychainTrust = { mode: 'system-keychain', caPath, sha1Fingerprint, leafPath: join(tempDir, 'server.pem') };
+  try {
+    runSudoSecurity(['add-trusted-cert', '-d', '-r', 'trustRoot', '-p', 'ssl', '-k', SYSTEM_KEYCHAIN_PATH, caPath]);
+    run('security', verifyMacLeafArgs(trust));
+    return trust;
+  } catch (error) {
+    if (hasSystemCertificate(sha1Fingerprint) || hasAdminTrustSetting(sha1Fingerprint, tempDir)) distrustSystemMacCertificate(trust);
+    throw error;
+  }
 }
 
 function installTemporaryMacUserTrust(caPath: string, tempDir: string): UserKeychainTrust {
@@ -162,7 +209,7 @@ function installTemporaryMacUserTrust(caPath: string, tempDir: string): UserKeyc
 
 function installMacTrust(caPath: string, tempDir: string): BrowserCertificateTrust | null {
   if (process.platform !== 'darwin') return null;
-  if (shouldUseSudoSecurity()) return installSystemMacTrust(caPath);
+  if (shouldUseSudoSecurity()) return installSystemMacTrust(caPath, tempDir);
   return installTemporaryMacUserTrust(caPath, tempDir);
 }
 
@@ -232,7 +279,7 @@ function isLinuxContainer(): boolean {
 function restoreBrowserTrust(trust: BrowserCertificateTrust | null): void {
   if (!trust) return;
   if (trust.mode === 'system-keychain') {
-    runSudoSecurity(['delete-certificate', '-Z', trust.sha1Fingerprint, SYSTEM_KEYCHAIN_PATH]);
+    distrustSystemMacCertificate(trust);
     return;
   }
   if (trust.mode === 'linux-ca-certificates') {
@@ -443,6 +490,7 @@ describe('browser HTTP/3 compatibility', { skip: !ENABLED && 'set HTTP3_BROWSER_
     const certs = generateMutualTlsTestCerts();
     caPath = join(tempDir, 'ca.pem');
     writeFileSync(caPath, certs.ca.cert);
+    writeFileSync(join(tempDir, 'server.pem'), certs.server.cert);
     trust = installBrowserTrust(caPath, tempDir);
 
     const certChain = Buffer.concat([certs.server.cert, certs.ca.cert]);

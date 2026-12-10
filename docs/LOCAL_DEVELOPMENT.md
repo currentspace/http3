@@ -52,6 +52,14 @@ Keep `.certs` out of version control and Docker build contexts. Its CA private k
 services on machines that trust it. The CLI restricts directory/key permissions
 on Unix; it does not distribute the CA or change browser launch settings.
 
+## Running the browser HTTP/3 tests on macOS
+
+With the default system-keychain mode, `pnpm test:browser:e2e` generates a
+one-day CA and uses sudo to trust it for SSL. Cleanup puts an explicit deny
+on that CA, deletes its certificate by fingerprint, and checks that macOS
+rejects the leaf even when the peer supplies the CA. The administrative trust
+database can retain a deny entry for that fingerprint.
+
 ## Configure the server and Node clients
 
 For the examples that accept file paths:

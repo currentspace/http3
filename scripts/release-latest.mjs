@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { parseNpmDistTags } from './npm-dist-tags.mjs';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WORKFLOW_FILE = 'release.yml';
@@ -102,7 +103,7 @@ function npmDistTags(name) {
   const result = run('npm', ['view', name, 'dist-tags', '--json'], {
     capture: true,
   });
-  return JSON.parse(result.stdout.trim());
+  return parseNpmDistTags(JSON.parse(result.stdout), name);
 }
 
 function npmWhoAmI() {

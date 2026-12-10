@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { parseNpmDistTags } from './npm-dist-tags.mjs';
 import { parseNpmPackMetadata } from './npm-pack-metadata.mjs';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -213,7 +214,8 @@ function verifyDistTag(name, version, distTag) {
   // propagation expose the new version. Do not mistake that delay for a failed upload.
   const maxAttempts = 120;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const tags = npmViewJson(name, 'dist-tags');
+    const report = npmViewJson(name, 'dist-tags');
+    const tags = report === null ? null : parseNpmDistTags(report, name);
     if (tags && tags[distTag] === version) {
       return;
     }
