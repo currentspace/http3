@@ -7,8 +7,8 @@
    workflow run and the previous release evidence. Check the npm version is
    free for every package before choosing the candidate.
 2. Run `pnpm audit`, `cargo audit` and `cargo deny check` against the committed
-   locks. Inspect the actual parent and code path for each finding. Audit the
-   three standalone npm example locks from their own directories. Record the
+   locks. Inspect the actual parent and code path for each finding. Run
+   `npm audit` in each example directory that has a tracked `package-lock.json`. Record the
    affected package, fixed version, scope, and results separately for each
    ecosystem.
 3. Update ordinary workspace dependencies through the pnpm catalog, manifests

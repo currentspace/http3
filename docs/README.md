@@ -39,7 +39,9 @@
 ## Examples
 
 - [Next.js custom server with HTTP/3](../examples/nextjs/README.md)
+- [Vite dev server with HTTP/3 and hot module replacement](../examples/vite/README.md)
 - [NestJS with Fastify over HTTP/3](../examples/nestjs/README.md)
+- [Next.js and NestJS with Express in one process](../examples/nextjs-nestjs/README.md)
 - [../examples/raw-api/README.md](../examples/raw-api/README.md)
 - [../examples/express-adapter/README.md](../examples/express-adapter/README.md)
 - [../examples/hono/README.md](../examples/hono/README.md)
