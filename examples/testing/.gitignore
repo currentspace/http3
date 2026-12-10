@@ -1,0 +1,4 @@
+.certs/
+ios/.build/
+ios/.swiftpm/
+!package-lock.json

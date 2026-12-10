@@ -28,10 +28,17 @@
 
 ## Post-deploy checks
 
+Run the two transport checks against a public HTTPS route that should return
+200. Set `STAGING_URL` to the full URL. The script verifies the certificate and
+reports the negotiated HTTP version and status on both UDP and TCP. A CDN URL
+tests the connection to the edge. For the readiness probes, set `TASK_IP` to
+the task's private address and run them from inside the VPC.
+
 ```bash
-curl --http3-only -k https://<hostname>/
-curl --http2 -k https://<hostname>/
-curl -sf http://<task-ip>:8080/healthz
-curl -sf http://<task-ip>:8080/readyz
+sh examples/testing/check-route.sh "$STAGING_URL"
+curl -sf "http://${TASK_IP}:8080/healthz"
+curl -sf "http://${TASK_IP}:8080/readyz"
 ```
+
+See the [GitHub Actions example and origin checks](../examples/testing/README.md#check-a-staging-or-cdn-route-after-deployment).
 

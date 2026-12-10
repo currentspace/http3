@@ -1,15 +1,20 @@
 # Quickstart
 
+To test your application against the published npm package, start with
+[Test an app or SDK over HTTP/3](../examples/testing/README.md). The steps below
+build the transport library from source for contributors.
+
 ## Prerequisites
 
 - Node.js 24+
+- pnpm (use the version pinned in the root `package.json`)
 - Rust toolchain (for local native builds)
 - OpenSSL
 
 ## Local install and build
 
 ```bash
-npm ci
+pnpm install --frozen-lockfile
 npm run build
 ```
 
@@ -28,19 +33,18 @@ sudo -v
 npm run test:browser:e2e
 ```
 
-Use the explicit `curl --http3-only` and `curl --http2` checks below when you
-need protocol-specific confirmation in addition to browser smoke coverage.
+To check which protocol carried an upload, see the
+[Playwright example](../examples/testing/README.md#test-a-browser-upload-or-vite-hot-update-with-playwright).
 
 ## Local Docker demo
+
+Generate the demo certificate and key with `./examples/certs/generate.sh` if
+the pair is missing from `examples/certs/`. Then start the service.
 
 ```bash
 npm run docker:build
 npm run docker:up
 ```
 
-Then test:
-
-```bash
-curl --http3-only -k https://127.0.0.1:8443/
-curl --http2 -k https://127.0.0.1:8443/
-```
+See the [Docker demo runbook](./LOCAL_DOCKER_LOADTEST.md) for certificate setup,
+published TCP and UDP ports, and load tests.

@@ -1,5 +1,9 @@
 # Test Strategy
 
+To test an application or SDK against the published package, start with
+[the consumer testing guide](../examples/testing/README.md). The suites below
+validate changes to the transport library.
+
 ## Repository layout
 
 - `test/core/`: default TypeScript integration coverage for the public API, adapters, SSE/EventSource behavior, shutdown, errors, and helper surfaces.

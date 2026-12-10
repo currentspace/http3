@@ -2,6 +2,9 @@
 
 HTTP/3, HTTP/2, and raw QUIC server/client package for Node.js 24+, powered by Rust + quiche.
 
+- **[Test my app over HTTP/3](https://github.com/currentspace/http3/blob/HEAD/examples/testing/README.md)** — check a browser upload, exercise an SDK against localhost, verify a staging route in CI, or inspect an iOS URLSession request. Each workflow checks the negotiated protocol and includes an HTTP/2 control.
+- **[Build an HTTP/3 server](#quick-server-example)** — serve requests over QUIC and HTTP/2 on the same port.
+
 ## Features
 
 - HTTP/3 server and client over QUIC/UDP

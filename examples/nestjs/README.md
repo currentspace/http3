@@ -79,6 +79,9 @@ body handling, parameter validation, error responses, declared body limits,
 CORS, file bytes/HEAD, SSE before EOF, stream cancellation, and shutdown.
 The H3 client explicitly selects `portable`, matching the server.
 
+To exercise an SDK independently of Nest, use the
+[standalone HTTP/3 fixture and Hurl assertions](../testing/README.md#test-an-sdk-or-api-client-with-hurl).
+
 The published 1.0.1 fixture passed all 28 API checks on macOS arm64 with
 Node 24.24.0 and 26.15.0. The example CI exercises the published dependency
 on both Node versions. Browser negotiation and individual Nest plugins require

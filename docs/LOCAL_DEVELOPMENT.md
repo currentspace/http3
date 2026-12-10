@@ -2,6 +2,11 @@
 
 The `http3 dev-cert` CLI and listener defaults below require 0.9.7 or later.
 
+For a localhost endpoint with a trusted test client, start with
+[the HTTP/3 testing fixture](../examples/testing/README.md#start-a-local-endpoint).
+For Apple clients, the [iOS Simulator example](../examples/testing/README.md#verify-urlsession-http3-on-ios-simulator)
+trusts the fixture CA on a disposable simulator.
+
 ## Generate and trust a localhost certificate
 
 With the package installed, run:

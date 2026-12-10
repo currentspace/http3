@@ -384,6 +384,12 @@ importers:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
 
+  examples/testing:
+    dependencies:
+      '@currentspace/http3':
+        specifier: 1.0.1
+        version: link:../..
+
   examples/vite:
     dependencies:
       '@currentspace/http3':

@@ -58,6 +58,10 @@ async function until(predicate, timeout, description) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Network.enable');
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    const uploadResponses = [];
+    page.on('response', response => {
+      if (response.request().method() === 'POST' && response.url() === origin + '/api/upload') uploadResponses.push(response);
+    });
     cdp.on('Network.responseReceived', ({ response: r }) => {
       if (r.url.startsWith(origin)) report.responses.push({ url: r.url, status: r.status, protocol: r.protocol, headers: r.headers });
     });
@@ -101,6 +105,9 @@ async function until(predicate, timeout, description) {
       await until(() => observed(), 15000, 'route consumed upload prefix before EOF');
       return observed().received;
     });
+    assert.ok(uploadResponses.every(response => !response.fromServiceWorker()));
+    report.uploadProtocols = await Promise.all(uploadResponses.map(response => response.httpVersion()));
+    assert.deepEqual(report.uploadProtocols, report.uploads.map(() => forceH2 ? 'HTTP/2.0' : 'h3'), 'protocol of each POST /api/upload');
     const fullRsc = await page.evaluate(() => fetch('/about', { headers: { rsc: '1' } }).then(r => r.text()));
     assert.ok(fullRsc.includes('Client navigation works'));
     report.rscBytes = Buffer.byteLength(fullRsc);
