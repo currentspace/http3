@@ -1,0 +1,18 @@
+{
+  "name": "http3-vite-example",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "vite build web --outDir ../dist --emptyOutDir",
+    "test": "node --test --test-timeout=60000 test/browser.test.mjs"
+  },
+  "dependencies": {
+    "@currentspace/http3": "1.0.1",
+    "vite": "8.4.2"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

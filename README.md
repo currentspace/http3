@@ -280,6 +280,7 @@ need a higher value. Framework body-size limits still apply. See
 - [Raw API example](https://github.com/currentspace/http3/blob/HEAD/examples/raw-api/README.md)
 - [Express adapter example](https://github.com/currentspace/http3/blob/HEAD/examples/express-adapter/README.md)
 - [Hono `serveFetch()` example](https://github.com/currentspace/http3/blob/HEAD/examples/hono/README.md)
+- [Vite dev server with HTTP/3 and hot module replacement](https://github.com/currentspace/http3/blob/HEAD/examples/vite/README.md)
 - [Next.js custom server with HTTP/3 and Fast Refresh](https://github.com/currentspace/http3/blob/HEAD/examples/nextjs/README.md)
 - [NestJS with Fastify over HTTP/3](https://github.com/currentspace/http3/blob/HEAD/examples/nestjs/README.md)
 - [Next.js and NestJS with Express in one process](https://github.com/currentspace/http3/blob/HEAD/examples/nextjs-nestjs/README.md) (0.9.6+)
