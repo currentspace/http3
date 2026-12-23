@@ -82,6 +82,12 @@ class Session extends RpcTarget {
 }
 
 export default class Peer extends WorkerEntrypoint<Env> {
+  // Cloudflare's upload validator requires a registered event handler.
+  // The peer has no public route. Only the RPC method serves sessions.
+  async fetch() {
+    return new Response(null, { status: 404 });
+  }
+
   openSession(protocol: Protocol) {
     if (protocol !== 'quic' && protocol !== 'h3') throw new Error('Invalid protocol');
     return Session.open(protocol, this.env);
