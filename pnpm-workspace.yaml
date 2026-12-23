@@ -28,14 +28,3 @@ overrides:
   # c8 uses test-exclude 8, whose declared glob and minimatch lines are vulnerable.
   'test-exclude@8>glob': ^14.0.9
   'test-exclude@8>minimatch': ^11.0.12
-
-minimumReleaseAgeExclude:
-  - "@cloudflare/workerd-darwin-64@1.20261208.1"
-  - "@cloudflare/workerd-darwin-arm64@1.20261208.1"
-  - "@cloudflare/workerd-linux-64@1.20261208.1"
-  - "@cloudflare/workerd-linux-arm64@1.20261208.1"
-  - "@cloudflare/workerd-windows-64@1.20261208.1"
-  - "@cloudflare/workers-types@5.20261208.1"
-  - miniflare@5.20261207.1
-  - workerd@1.20261208.1
-  - wrangler@4.172.1

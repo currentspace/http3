@@ -35,14 +35,7 @@
 // real pnpm workspace symlink, exactly like an npm-installed consumer.
 import { loadHttp3WasmCore, WasmH3ClientEventLoop } from '@currentspace/http3/wasm';
 import type { DatagramTransport } from '@currentspace/http3/wasm';
-// The wasm binary itself has no package `exports` entry (it's a build
-// artifact, not part of the API) — reached via a plain relative path into
-// the dependency's own installed files, which (being a relative path, not
-// a bare specifier) bypasses `exports` resolution entirely, the same way
-// any real npm consumer would reach
-// `node_modules/@currentspace/http3/dist/wasm/http3_client.wasm`.
-// eslint-disable-next-line import/no-unresolved -- resolved by wrangler's bundler, not tsc/eslint
-import wasmModule from './node_modules/@currentspace/http3/dist/wasm/http3_client.wasm';
+import wasmModule from '@currentspace/http3/wasm/http3_client.wasm';
 
 interface SmokeResult {
   step: string;

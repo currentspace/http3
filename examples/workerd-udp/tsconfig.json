@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.workerd.json",
+  "compilerOptions": {
+    "customConditions": ["workerd"],
+    "lib": ["ES2022"]
+  },
+  "include": ["*.ts"]
+}

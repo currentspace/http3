@@ -17,11 +17,8 @@ that material.
   backpressure semantics are the same contract described in
   [API_CONTRACT.md](./API_CONTRACT.md).
 - It runs **today**, in Node.js, driven over a `node:dgram` socket adapter.
-- It is **designed for, but not yet deployable in, Cloudflare Workers**
-  (`workerd`): the protocol core and its WASI shim are host-agnostic by
-  construction, but Workers has no outbound UDP client socket API yet. See
-  [Workers / workerd status](#workers--workerd-status)
-  below.
+- Cloudflare Workers can deliver UDP flows to the low-level WASM server.
+  See [Workers / workerd status](#workers--workerd-status) for the beta example.
 - It supports Node servers (`createSecureServer`, `createNodeServerFactory`,
   `createQuicServer`) and clients through the same public APIs as native.
 - Default `auto` selects WASM if the native binding cannot load, unless
@@ -261,9 +258,8 @@ normal completed streams preserve already admitted data.
 
 ## Current limitations
 
-- **Servers require Node.js.** `createSecureServer` and `createQuicServer`
-  support `runtimeMode: 'wasm'` in Node.js; Workers do not expose the UDP
-  listener required to run a server.
+- **The high-level server APIs require Node.js.** In a Worker, use the
+  low-level server event loop and supply a transport for the inbound flow.
 - **Fixed 64 MiB WASM memory ceiling.** Payloads that cannot be allocated are
   rejected with `code: 'ERR_HTTP3_WASM_MEMORY_LIMIT'`. On H3 and raw QUIC
   streams, `write()`/`end()` report this through the write callback and the
@@ -292,10 +288,9 @@ normal completed streams preserve already admitted data.
   wasm-specific gap: the H3 `ConnectOptions` type has no `cert`/`key`
   fields on **either** runtime. Raw QUIC client mTLS (`cert`/`key` on
   `connectQuic`/`connectQuicAsync`) works on both runtimes.
-- **No WebTransport, connection migration, or multipath** — a single
-  connected UDP flow per session (N4); this also matches the eventual
-  Workers execution model, which gives you no control over local address
-  or path selection anyway.
+- **No WebTransport, connection migration, or multipath.** Each client
+  session uses one connected UDP flow. The Workers example handles one
+  source address and port per invocation.
 - **Performance: wasm crypto is measurably slower than native — do not
   expect parity.** BoringSSL is built `OPENSSL_NO_ASM` for `wasm32-wasip1`
   (pure C crypto, no AES-NI), so this is intended for client/control-plane
@@ -320,148 +315,38 @@ normal completed streams preserve already admitted data.
 
 ### Workers / `workerd` status
 
-As of December 9, 2026, the fixture runs the protocol core in workerd and
-collects its outgoing Initial packets in memory. Cloudflare enabled UDP
-**ingress** by default on the November 26 compatibility date. An inbound
-`connect()` handler can read datagrams and reply to the initiating peer. Our
-client needs to select a destination, send the first packet and receive the
-peer's reply. Cloudflare has yet to document that outbound socket interface.
-Track the existing request and verify a real outbound HTTP/3 handshake before
-advertising Workers client connectivity. [Cloudflare compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress) · [Posted outbound request](https://github.com/cloudflare/workerd/discussions/4463#discussioncomment-17539241)
+The [UDP ingress example](../examples/workerd-udp/) handles a real HTTP/3
+handshake on local Wrangler. Run `pnpm run test:workerd` after building
+the native addon and WASM. The test checks two clients, certificate
+verification, repeated requests, peer isolation and teardown.
+Cloudflare enables [UDP ingress](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress)
+by default from compatibility date `2026-12-16`.
 
-#### What Phase 5 built
+The `worker` and `workerd` conditions of `@currentspace/http3/wasm` expose
+`WasmH3ServerEventLoop`, `WasmQuicServerEventLoop` and their option and
+transport types. Import `@currentspace/http3/wasm/http3_client.wasm` as a
+precompiled module. Despite the historical filename, the binary contains
+both server and client code. A Worker can share that module across calls.
+Instantiate the core inside each `connect()` invocation to keep memory,
+timers, retry keys and writes specific to that flow.
 
-- **`lib/wasm/index.workerd.ts`** — a thin, host-agnostic entry point
-  re-exporting the pieces a workerd host needs: `loadHttp3WasmCore`,
-  `WasmH3ClientEventLoop`/`WasmQuicClientEventLoop`, the `DatagramTransport`
-  interface, and `WasmEvent`/option types. It also exports
-  `createUnavailableDatagramTransport()` — a `DatagramTransport` that
-  throws a descriptive error from every method the instant it's used,
-  for wiring things up *before* a real transport exists without silently
-  no-op-ing (mirroring the plan's warning that `node:dgram`'s mere
-  presence must never be trusted as a sign UDP works). It is **not** a
-  working transport and is not meant to become one.
-- **`WasmH3ClientEventLoop`/`WasmQuicClientEventLoop` now take an
-  already-instantiated core and a required `transportFactory`**, rather
-  than a Node file path and an implicit `node:dgram` default (how Phase 3
-  originally shipped them). This was a real, necessary fix, not a
-  cosmetic one: the Phase 3 shape hard-imported `node:fs`/`node:dgram`
-  from inside those classes, which made them impossible to compile —
-  let alone use — under a tsconfig without `@types/node`. `lib/client.ts`/
-  `lib/quic-client.ts` now build the Node-specific pieces
-  (`lib/wasm/node-core-loader.ts`, `lib/wasm/node-udp-adapter.ts`)
-  themselves and hand them in; a workerd host does the equivalent with
-  its own precompiled module and transport.
-- **`tsconfig.workerd.json`** — compiles all of `lib/wasm/**` (minus the
-  two files that are Node-only by design: `node-core-loader.ts`,
-  `node-udp-adapter.ts`, plus the Node-facing `index.ts` aggregate) using
-  `@cloudflare/workers-types` instead of `@types/node`. This surfaced real
-  type friction beyond what the plan anticipated — not just `Buffer`, but
-  `NodeJS.Timeout` (fixed via `ReturnType<typeof setTimeout>`, which
-  correctly resolves to whichever type each tsconfig's ambient `setTimeout`
-  declares) and `WebAssembly.Module`'s constructor (`workers-types`
-  correctly declares it `abstract` with no public constructor, since
-  workerd genuinely can't compile-from-bytes — worked around with a
-  narrow, documented local type for the one branch Node's real
-  implementation supports). The event/data payload contract
-  (`WasmEvent.data`, keylog lines) is `Uint8Array`, not `Buffer`, throughout
-  `lib/wasm/**` now; `lib/client.ts`/`lib/quic-client.ts` wrap every
-  payload in a real `Buffer.from(...)` at the Node integration boundary
-  (`lib/wasm-event-bridge.ts`), so every existing, documented, public
-  Buffer-typed API (`'sessionTicket'`/`'datagram'` events, stream `'data'`
-  chunks, `'keylog'`) is completely unaffected — verified by the full
-  existing wasm test suite (21/21) and native suite (362/362) staying
-  green through this refactor.
-- **The `"./wasm"` package export** (deferred from Phase 4 — see the
-  decision log in WASM_CLIENT_PLAN.md §12): now added, with **per-condition
-  nested `types`**, not a single flat `types` key:
-  ```json
-  "./wasm": {
-    "workerd": { "types": "./dist/wasm/index.workerd.d.ts", "default": "./dist/wasm/index.workerd.js" },
-    "worker":  { "types": "./dist/wasm/index.workerd.d.ts", "default": "./dist/wasm/index.workerd.js" },
-    "types": "./dist/wasm/index.d.ts",
-    "default": "./dist/wasm/index.js"
-  }
-  ```
-  A flat top-level `types` (the plan's originally-sketched shape) would
-  have been exactly the workers-sdk#2805-class shadowing bug the plan
-  warns about: TypeScript always matches a `types` condition when doing
-  type resolution, so a flat key would "win" regardless of which runtime
-  condition (`workerd`/`worker`/`default`) actually matched, silently
-  showing Node-only exports (`connectNodeUdp`, `loadHttp3WasmCoreFromFile`)
-  to a workerd consumer even though the *runtime* JS resolved correctly.
-  Caught and fixed during this phase, not just theorized about — see the
-  verification note below. `dist/wasm/index.js` (a new, small,
-  Node-facing aggregate, `lib/wasm/index.ts`) is what the plain `default`
-  condition points at; most Node consumers still don't need it directly
-  (`connect()`/`connectAsync()`/`connectQuic()`/`connectQuicAsync()` with
-  `runtimeMode: 'wasm'` remains the supported way in).
-- **`examples/workerd-client/`** — a real Worker + `wrangler.jsonc`,
-  importing `@currentspace/http3/wasm` through a genuine
-  `workspace:*` dependency (not a relative path into the repo). Doubles as
-  the C7 smoke harness. See its own README for exactly what was run and
-  what it proved.
-
-#### What the C7 smoke test actually proved (and didn't)
-
-Run for real, repeatedly, on this machine, under both `wrangler dev` and
-`wrangler deploy --dry-run` (full transcript in
-`examples/workerd-client/README.md`):
-
-- The compiled `dist/wasm/http3_client.wasm` artifact instantiates
-  correctly under a real `workerd` V8 isolate via this package's own WASI
-  shim — no `node:wasi`, no runtime WASI dependency at all.
-- The full expected `h3c_*`/`qc_*` export surface resolves.
-- `WasmH3ClientEventLoop` — the identical class the Node runtime path
-  uses — constructs and drives `connect()` against a purely in-memory mock
-  `DatagramTransport` (no sockets), producing a real, well-formed
-  1200-byte QUIC v1 Initial packet. That exercises the WASI shim's
-  `crypto.getRandomValues`/`performance.now()` bindings, `TextEncoder`/
-  `TextDecoder`, the `queueMicrotask`-deferred dispatch, and the
-  single-`setTimeout` pump/close discipline — all running correctly
-  inside workerd's own engine, not just Node's.
-- This worked with **`compatibility_flags: []`** — no `nodejs_compat` at
-  all — which is real (if narrow) positive signal that this specific code
-  path doesn't depend on nodejs_compat fidelity to begin with (C15
-  remains open for anything that *does* need Node polyfills; this simply
-  isn't one of those things).
-- The bundle size: 1542.56 KiB / 630.20 KiB gzip (`wrangler deploy
-  --dry-run`), comfortably under the free-tier 3 MB gzip bundle limit —
-  consistent with the Phase 2 measurement of the artifact alone.
-- The `"./wasm"` export's condition-based resolution was verified two
-  ways: through Wrangler/esbuild for real (the example above), and
-  independently via `node --conditions=workerd -e
-  "require.resolve('@currentspace/http3/wasm')"` (resolves to
-  `dist/wasm/index.workerd.js`) and a `customConditions: ["workerd"]`
-  tsconfig (correctly refuses to resolve `connectNodeUdp` — a
-  Node-only export — against `index.workerd.d.ts`).
-
-**What it did not prove:** any real network I/O (there is none to test —
-see C1 above), and nothing about `nodejs_compat` fidelity for
-`node:stream`/`node:events`/`Buffer` (C15) — this code path is
-constructed specifically to avoid needing any of that, so it has nothing
-to say about consumers who *do* need it. No real `wrangler deploy` to a
-Cloudflare account was performed (out of scope; `--dry-run` already
-covers everything short of the missing UDP piece).
-
-#### What remains before real deployment is possible
-
-1. **Workerd (or `cloudflare:sockets`) ships an outbound UDP client API.**
-   This is the entire blocker — everything else in this section is
-   already in place and waiting for it.
-2. **A real `DatagramTransport` implementation** against whatever shape
-   that API takes, following `lib/wasm/node-udp-adapter.ts`'s pattern (a
-   second file implementing the same host-agnostic interface, not a
-   rewrite of the protocol core) — **with a capability probe that
-   round-trips a real packet before trusting the transport**, exactly as
-   docs/WASM_CLIENT_PLAN.md §6.5 specifies: never trust a module's mere
-   presence.
-3. **C15 (nodejs_compat fidelity) verification** for any consumer that
-   layers `node:stream`/`node:events`/`Buffer`-dependent code on top
-   (this package's own `"./wasm"` entry point doesn't need any of that,
-   but a real application built on it plausibly will).
-4. Re-running this phase's C7 smoke test — or a fuller version of it —
-   once a real transport exists, to drive an actual handshake end to end.
+- The example implements `DatagramServerTransport` using the inbound socket.
+  Each chunk is one packet. Only the same peer can receive replies.
+  The example allows eight concurrent QUIC connections per flow because
+  multiple sessions can share a client socket. A change in the
+  source address or port starts a new handler with fresh state.
+- The [public route](https://developers.cloudflare.com/spectrum/how-to/route-traffic-to-a-worker/)
+  requires a Spectrum UDP application pointing at the Worker. TLS terminates
+  in the WASM core. A Spectrum trial verified IPv4 and IPv6 HTTP/3 and
+  raw QUIC. Production limits and migration remain unqualified.
+- The [client fixture](../examples/workerd-client/) uses a recording
+  `DatagramTransport` to generate an Initial. Initiating a connection needs
+  [outbound UDP](https://github.com/cloudflare/workerd/discussions/4463).
+  `createUnavailableDatagramTransport()` throws on every operation.
+- Neither example needs `nodejs_compat`. The package keeps filesystem and
+  Node UDP adapters out of both Worker conditions. The installed-consumer
+  tests check the declarations and runtime exports, and `typecheck:workerd`
+  compiles the shared code without Node types.
 
 ## Troubleshooting
 

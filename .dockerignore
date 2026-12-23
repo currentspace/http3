@@ -26,3 +26,5 @@ examples/certs/server.crt
 
 # Development TLS material must never enter an image build context.
 **/.certs
+**/.dev.vars*
+examples/workerd-*/.env*

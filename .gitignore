@@ -15,7 +15,10 @@ package-lock.json
 results/
 # Node --report-on-fatalerror dumps from killed/crashed test processes.
 report.*.json
-# wrangler dev/deploy local state + generated runtime types (examples/workerd-client/).
+# Wrangler local state, TLS bindings, and generated runtime types.
 .wrangler/
+.dev.vars
+.dev.vars.*
+examples/workerd-*/.env*
 worker-configuration.d.ts
 __pycache__/

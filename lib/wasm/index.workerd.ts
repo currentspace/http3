@@ -1,45 +1,10 @@
 /**
- * Workers/workerd entry point (Phase 5, docs/WASM_CLIENT_PLAN.md §9).
+ * Worker entry point for the shared WASM core. A connect() handler can
+ * supply a DatagramServerTransport for one inbound UDP flow. The Node
+ * filesystem loader and node:dgram adapters stay in index.ts.
  *
- * This is a **thin re-export module**, not a new implementation: every
- * piece it exposes already exists in `lib/wasm/**` and is exactly what
- * Node's `lib/client.ts`/`lib/quic-client.ts` build against today. The
- * only things this file adds are (1) picking the subset of `lib/wasm/**`
- * that is meaningful outside Node, and (2) one clearly-labeled,
- * always-throwing `DatagramTransport` stub — see below.
- *
- * Reached via the package's `"./wasm"` subpath export's `workerd`/`worker`
- * conditions (`package.json`), so a workerd/Wrangler build resolves
- * `@currentspace/http3/wasm` to this file (compiled to
- * `dist/wasm/index.workerd.js`) instead of the Node-facing sibling,
- * `lib/wasm/index.ts` (`dist/wasm/index.js`, the `default` condition) —
- * see that file's doc comment for the two extra, Node-only exports it
- * carries that this file deliberately does not
- * (`loadHttp3WasmCoreFromFile`, `connectNodeUdp`). `lib/client.ts`/
- * `lib/quic-client.ts` still reach `lib/wasm/**` via their own internal
- * dynamic imports rather than through either aggregate — these two files
- * are for external consumers (this package's own code doesn't need them).
- *
- * ## What a workerd caller does with this
- *
- * ```ts
- * import wasmModule from './http3_client.wasm'; // wrangler: precompiled WebAssembly.Module
- * import { WasmH3ClientEventLoop, loadHttp3WasmCore } from '@currentspace/http3/wasm';
- * import type { DatagramTransport } from '@currentspace/http3/wasm';
- *
- * const core = loadHttp3WasmCore({ module: wasmModule });
- * const myTransport: DatagramTransport = { ... }; // caller's own — see below
- * const eventLoop = new WasmH3ClientEventLoop(
- *   { core, transportFactory: async () => myTransport, rejectUnauthorized: false },
- *   (events) => { ... },
- * );
- * await eventLoop.connect('203.0.113.1:443', 'example.com');
- * ```
- *
- * Workers supports inbound UDP flows in its connect handler. A client
- * DatagramTransport needs to open a socket to a destination of its choosing.
- * Track outbound sockets in cloudflare/workerd discussion 4463. The fixture
- * injects its own in-memory transport for packet generation.
+ * The client loops require an independent outbound transport. The
+ * in-memory client example can generate an Initial without opening a socket.
  */
 
 export { WasmMemoryError, ERR_HTTP3_WASM_MEMORY_LIMIT } from './memory-error.js';
@@ -51,13 +16,21 @@ export type { ShimOptions } from './wasi-shim.js';
 
 export type { WasmEvent } from './events.js';
 
-export type { CommonWasmClientOptions } from './wasm-options.js';
+export type { CommonWasmClientOptions, CommonWasmServerOptions } from './wasm-options.js';
 
 export { WasmH3ClientEventLoop } from './h3-client-event-loop.js';
 export type { WasmH3ClientEventLoopOptions } from './h3-client-event-loop.js';
 
 export { WasmQuicClientEventLoop } from './quic-client-event-loop.js';
 export type { WasmQuicClientEventLoopOptions } from './quic-client-event-loop.js';
+
+export { WasmH3ServerEventLoop } from './h3-server-event-loop.js';
+export type { WasmH3ServerEventLoopOptions } from './h3-server-event-loop.js';
+
+export { WasmQuicServerEventLoop } from './quic-server-event-loop.js';
+export type { WasmQuicServerEventLoopOptions } from './quic-server-event-loop.js';
+
+export type { DatagramServerTransport, DatagramServerTransportAddress } from './datagram-server-transport.js';
 
 export type { DatagramTransport, DatagramTransportAddress } from './datagram-transport.js';
 import type { DatagramTransport } from './datagram-transport.js';

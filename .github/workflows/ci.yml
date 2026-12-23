@@ -56,6 +56,9 @@ jobs:
       - name: Run wasm test suite
         run: HTTP3_WASM=1 pnpm run test:wasm
 
+      - name: Verify HTTP/3 over local Workers UDP ingress
+        run: pnpm run test:workerd
+
       - name: Upload wasm artifact for installed-consumer checks
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "http3-udp-ingress",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Local listener only. Spectrum owns the public hostname and UDP port.
+  "connect": [{ "protocol": "udp", "port": 9443, "idle_timeout_ms": 10000 }]
+}

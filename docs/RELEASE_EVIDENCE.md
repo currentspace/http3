@@ -3,6 +3,24 @@
 `CHANGELOG.md` supplies public release notes. This ledger records validation
 and remaining qualification work for each release candidate.
 
+## Workers UDP ingress, December 23, 2026
+
+The experimental Worker served HTTP/3 through a temporary Spectrum UDP
+application on IPv4 and IPv6. curl verified the certificate and received
+200 and 404 responses over the same connection on each address family.
+
+Native macOS clients can share one UDP socket across QUIC sessions. With
+one connection allowed per flow, two of eight simultaneous native sessions
+completed. Raising the example's limit to eight allowed all 48 subsequent
+native and WASM sessions to finish, with 144 verified responses. The
+package tarballs were unchanged between trials. The platform's maximum
+connections per flow remains unmeasured.
+
+Separate 8 MiB transfer trials with an instrumented Worker completed four
+of four times over IPv4 and three of five times over IPv6. Two IPv6 trials
+hit idle timeouts. The initial handshake tests do not establish sustained
+transfer reliability. The public test application and Worker were removed.
+
 ## 1.0.1
 
 - npm published the root and all six native packages from commit

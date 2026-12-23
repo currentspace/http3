@@ -12,9 +12,8 @@ HTTP/3, HTTP/2, and raw QUIC server/client package for Node.js 24+, powered by R
 - Raw QUIC: bidirectional streams, datagrams, session resumption, custom ALPN
 - Runtime selection: `auto`, `fast`, `portable`, or `wasm`
 - Platform-native I/O: kqueue (macOS), io_uring (Linux fast path), `poll` (Linux portable path)
-- WASM runtime (`runtimeMode: 'wasm'`) for HTTP/3 and raw QUIC clients, plus a
-  Node-only WASM server — no native `.node` addon required, and confirmed
-  running inside real Cloudflare workerd
+- WASM clients and servers for HTTP/3 and raw QUIC in Node.js
+- [Experimental Workers UDP ingress](https://github.com/currentspace/http3/tree/HEAD/examples/workerd-udp) with a local HTTP/3 handshake test
 - fetch/SSE/EventSource adapters
 - Express compatibility via `@currentspace/http3/express`
 
@@ -199,10 +198,10 @@ workloads, not performance guarantees on other hosts. Use native packages for
 throughput-sensitive deployments; WASM keeps development and smaller workloads
 usable without an addon.
 
-Node supports WASM clients and servers. The Workers fixture instantiates the
-same core and generates QUIC packets with an in-memory transport. Workers UDP
-ingress can receive flows, while the client still requires a way to open an
-outbound datagram socket to its chosen peer. [Workers fixture](https://github.com/currentspace/http3/tree/HEAD/examples/workerd-client) · [Cloudflare UDP ingress](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress)
+For Cloudflare Workers, the [UDP ingress example](https://github.com/currentspace/http3/tree/HEAD/examples/workerd-udp)
+runs the WASM HTTP/3 server inside a [`connect()` handler](https://developers.cloudflare.com/workers/runtime-apis/handlers/connect/).
+It replies to the initiating peer. The [client fixture](https://github.com/currentspace/http3/tree/HEAD/examples/workerd-client)
+still uses an in-memory transport because Workers lack outbound UDP sockets.
 
 See [`docs/WASM_RUNTIME.md`](https://github.com/currentspace/http3/blob/HEAD/docs/WASM_RUNTIME.md) for the full usage guide
 and current Node/workerd support matrix, and

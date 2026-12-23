@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Expose the WASM server event loops and precompiled module for Workers.
+  The UDP ingress example supports eight concurrent QUIC connections
+  on a shared client socket and includes a Wrangler regression test.
+
 ## 1.0.1
 
 - Update the native and WASM QUIC stack to quiche 0.30.1 and BoringSSL bindings

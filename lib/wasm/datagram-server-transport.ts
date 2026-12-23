@@ -1,22 +1,7 @@
 /**
- * Host-agnostic **server**-side datagram transport interface — the
- * bound/unconnected-socket sibling of `datagram-transport.ts`'s
- * `DatagramTransport` (which models a single connected client flow).
- *
- * A server binds one UDP socket and receives from many different peers, so
- * (unlike the client transport) every inbound datagram callback reports the
- * sender's address, and every outbound send specifies its destination
- * explicitly — the socket itself is never "connected" to one fixed peer.
- *
- * `WasmH3ServerEventLoop`/`WasmQuicServerEventLoop` are written only against
- * this interface — never against `node:dgram` directly — so a future
- * workerd-side adapter (should one ever make sense — see
- * `lib/wasm/index.workerd.ts`'s doc comment on why servers are Node-only for
- * now: Workers has no inbound-listening-socket model at all, not just no
- * outbound UDP) would be a drop-in second implementation, not a rewrite.
- *
- * This file itself imports nothing host-specific. The sole Node
- * implementation lives in `lib/wasm/node-udp-server-adapter.ts`.
+ * A Node listener can serve many peers. A Workers UDP flow has one peer
+ * and must only send to that destination. Both hosts deliver a complete
+ * datagram and its sender to the same WASM server event loops.
  */
 
 export interface DatagramServerTransportAddress {

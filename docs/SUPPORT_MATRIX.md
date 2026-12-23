@@ -93,9 +93,10 @@ driver, not a synonym for WASM.
 - Windows x64, macOS arm64/Intel, and GNU Linux x64/arm64 installed fallback
   checks passed in `platform-fallback.yml`; Alpine x64/arm64 checks passed in the
   musl consumer lanes. The evidence document identifies the qualified source.
-- See [WASM_RUNTIME.md](./WASM_RUNTIME.md) for options, memory limits, and the
-  separate workerd client status. Node server support does not establish
-  support for server sockets in Workers.
+- The experimental [Workers UDP server](../examples/workerd-udp/) passed
+  HTTP/3 checks locally and through Spectrum over IPv4 and IPv6. Replies
+  stay on the incoming flow. See [WASM_RUNTIME.md](./WASM_RUNTIME.md) for
+  the host interfaces.
 
 ## Container / Deployment Notes
 

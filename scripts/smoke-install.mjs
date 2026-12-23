@@ -104,7 +104,17 @@ try {
       const assert = require('node:assert/strict');
       const wasm = require('@currentspace/http3/wasm');
       assert.equal(typeof wasm.createUnavailableDatagramTransport, 'function');
+      assert.equal(typeof wasm.WasmH3ServerEventLoop, 'function');
+      assert.equal(typeof wasm.WasmQuicServerEventLoop, 'function');
       assert.equal(wasm.connectNodeUdp, undefined);
+      assert.equal(wasm.bindNodeUdpServer, undefined);
+      assert.equal(wasm.loadHttp3WasmCoreFromFile, undefined);
+      // Native-only CI jobs build the JS entry points without the WASI SDK.
+      if (${existsSync(join(repoRoot, 'dist/wasm/http3_client.wasm'))}) {
+        const path = require.resolve('@currentspace/http3/wasm/http3_client.wasm');
+        const module = new WebAssembly.Module(require('node:fs').readFileSync(path));
+        assert.equal(typeof wasm.loadHttp3WasmCore({ module }).exports.hs_new, 'function');
+      }
       const error = new wasm.WasmMemoryError(17);
       assert.equal(error.code, wasm.ERR_HTTP3_WASM_MEMORY_LIMIT);
       assert.equal(error.requestedBytes, 17);

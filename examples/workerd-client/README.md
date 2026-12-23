@@ -1,6 +1,6 @@
 # HTTP/3 client in workerd
 
-The fixture instantiates the production WASM module, checks its exports, and generates a QUIC Initial packet using an in-memory datagram transport. It runs under local Wrangler without Node compatibility flags. Workers gained UDP ingress on November 26. The fixture exercises the client and still requires a host transport to exchange packets with a remote server. [Cloudflare UDP ingress](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress) · [HTTP/3 WASM runtime](../../docs/WASM_RUNTIME.md)
+The fixture instantiates the production WASM module, checks its exports, and generates a QUIC Initial packet using an in-memory datagram transport. It runs under local Wrangler without Node compatibility flags. For a real inbound handshake, see the [UDP server example](../workerd-udp/). The fixture exercises the client and still requires a host transport to exchange packets with a remote server. [Cloudflare UDP ingress](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#udp-ingress) · [HTTP/3 WASM runtime](../../docs/WASM_RUNTIME.md)
 
 ## What this is
 
@@ -23,15 +23,12 @@ resolve it) and:
 
 Every request runs this whole sequence fresh and returns a JSON summary.
 
-## Local verification
+## December 22 local client verification
 
-Wrangler 4.172.1 passed all three checks using compatibility date 2026-12-08.
+Wrangler 4.176.2 passed all three checks using compatibility date 2026-12-16.
 The first datagram was a 1,200-byte QUIC Initial. Local bundling with
-`wrangler deploy --dry-run` passed.
-
-Wrangler's bundled workerd 1.20261207.1 and the directly pinned workerd
-1.20261208.1 each instantiated the WASI SDK 34 artifact with no
-`nodejs_compat` flag. The bundle measured 765.36 KiB gzipped. The mock
+`wrangler deploy --dry-run` measured 770.91 KiB gzipped. Local workerd
+instantiated the WASI SDK 34 artifact without `nodejs_compat`. The mock
 transport supplies no peer response, so outbound UDP and handshake completion
 still need an end-to-end test when an outbound datagram API becomes available.
 
