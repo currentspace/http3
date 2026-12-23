@@ -1,0 +1,7 @@
+{
+  "name": "http3-rpc-peer",
+  "main": "./server.ts",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": false,
+  "preview_urls": false
+}
